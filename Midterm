@@ -1,23 +1,33 @@
-# 口径A：当前口径（排除诊断限定 2022 年）
-excl_2022 = spark.sql(f"""
-    SELECT DISTINCT cohort_id AS patient_id FROM {DIAG_TABLE}
-    WHERE year(enc_contact_date) = 2022 AND cohort_id IS NOT NULL
-      AND (icd10_code LIKE 'J96.2%' OR icd10_code RLIKE '^J44[.][1-9]'
+ASTHMA = "icd10_code LIKE 'J45%'"
+EXCL = """(icd10_code LIKE 'J96.2%' OR icd10_code RLIKE '^J44[.][1-9]'
         OR icd10_code RLIKE '^J43[.][0-9]' OR icd10_code LIKE 'J40%'
-        OR icd10_code LIKE 'E84.9%')
-""")
+        OR icd10_code LIKE 'E84.9%')"""
 
-# 口径B：排除诊断不限年份（整个数据里出现过就排除）
-excl_any = spark.sql(f"""
-    SELECT DISTINCT cohort_id AS patient_id FROM {DIAG_TABLE}
-    WHERE cohort_id IS NOT NULL
-      AND (icd10_code LIKE 'J96.2%' OR icd10_code RLIKE '^J44[.][1-9]'
-        OR icd10_code RLIKE '^J43[.][0-9]' OR icd10_code LIKE 'J40%'
-        OR icd10_code LIKE 'E84.9%')
-""")
+# 口径C：2022 年内，按"同一次就诊(encounter)"排除
+c = spark.sql(f"""
+    SELECT COUNT(DISTINCT a.cohort_id) AS n
+    FROM (SELECT DISTINCT cohort_id, pat_enc_csn_id FROM {DIAG_TABLE}
+          WHERE year(enc_contact_date)=2022 AND {ASTHMA} AND cohort_id IS NOT NULL) a
+    LEFT ANTI JOIN (SELECT DISTINCT pat_enc_csn_id FROM {DIAG_TABLE}
+          WHERE year(enc_contact_date)=2022 AND {EXCL}) e
+    ON a.pat_enc_csn_id = e.pat_enc_csn_id
+""").collect()[0]["n"]
+print("C 2022内、按就诊级别排除:", c)
 
-print("A 排除限2022:", asthma_patients.join(excl_2022, "patient_id", "left_anti").count())
-print("B 排除不限年份:", asthma_patients.join(excl_any, "patient_id", "left_anti").count())
+# 口径D：哮喘和排除诊断都不限年份
+d = spark.sql(f"""
+    SELECT COUNT(*) AS n FROM
+      (SELECT DISTINCT cohort_id FROM {DIAG_TABLE} WHERE {ASTHMA} AND cohort_id IS NOT NULL) a
+    LEFT ANTI JOIN
+      (SELECT DISTINCT cohort_id FROM {DIAG_TABLE} WHERE {EXCL} AND cohort_id IS NOT NULL) e
+    ON a.cohort_id = e.cohort_id
+""").collect()[0]["n"]
+print("D 哮喘与排除都不限年份:", d)
 
-# 看看表结构，确认有没有年龄/出生日期/就诊ID等字段
-spark.sql(f"DESCRIBE {DIAG_TABLE}").show(50, truncate=False)
+# 口径E：用 dx_qualifier / 主诊断限制（看看分布，先不下结论）
+spark.sql(f"""
+    SELECT dx_qualifier, primary_dx_yn, COUNT(DISTINCT cohort_id) AS n
+    FROM {DIAG_TABLE}
+    WHERE year(enc_contact_date)=2022 AND {ASTHMA}
+    GROUP BY dx_qualifier, primary_dx_yn
+""").show()
