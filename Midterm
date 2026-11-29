@@ -1,23 +1,28 @@
-# Q7: Count asthma patients without any exclusion diagnosis
-
-denominator_patients = spark.sql(f"""
+# Identify asthma patients
+asthma_patients_q7 = spark.sql(f"""
     SELECT DISTINCT cohort_id AS patient_id
     FROM {DIAG_TABLE}
     WHERE icd10_code LIKE 'J45%'
         AND cohort_id IS NOT NULL
-        AND cohort_id NOT IN (
-            SELECT cohort_id
-            FROM {DIAG_TABLE}
-            WHERE cohort_id IS NOT NULL
-                AND (
-                    icd10_code LIKE 'J96.2%'
-                    OR icd10_code RLIKE '^J44[.][1-9]'
-                    OR icd10_code RLIKE '^J43[.][0-9]'
-                    OR icd10_code LIKE 'J40%'
-                    OR icd10_code LIKE 'E84.9%'
-                )
-        )
 """)
+
+# Identify patients with exclusion diagnoses
+excluded_patients_q7 = spark.sql(f"""
+    SELECT DISTINCT cohort_id AS patient_id
+    FROM {DIAG_TABLE}
+    WHERE (
+        icd10_code LIKE 'J96.0%'
+        OR icd10_code LIKE 'J96.2%'
+        OR icd10_code LIKE 'J44%'
+        OR icd10_code LIKE 'J43%'
+        OR icd10_code LIKE 'J40%'
+        OR icd10_code LIKE 'E84%'
+    )
+    AND cohort_id IS NOT NULL
+""")
+
+# Remove patients with exclusion diagnoses
+denominator_patients = asthma_patients_q7.subtract(excluded_patients_q7)
 
 denominator = denominator_patients.count()
 denominator
