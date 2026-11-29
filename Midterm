@@ -1,0 +1,31 @@
+# Q7: Combine all exclusion diagnoses
+excluded_patients = (
+    resp_failure_patients
+    .union(copd_patients)
+    .union(emphysema_patients)
+    .union(other_copd_patients)
+    .union(cystic_fibrosis_patients)
+    .distinct()
+)
+
+# Select patients aged 5-64
+age_eligible_patients = spark.sql(f"""
+    SELECT DISTINCT cohort_id AS patient_id
+    FROM {PATIENT_TABLE}
+    WHERE floor(months_between(
+        DATE '2022-12-31', birth_date
+    ) / 12) BETWEEN 5 AND 64
+        AND cohort_id IS NOT NULL
+""")
+
+# Apply age restriction and remove exclusion diagnoses
+denominator_patients = (
+    asthma_patients
+    .join(age_eligible_patients, on="patient_id", how="inner")
+    .join(excluded_patients, on="patient_id", how="left_anti")
+    .distinct()
+)
+
+# Count eligible patients
+denominator = denominator_patients.count()
+denominator
