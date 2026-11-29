@@ -1,1 +1,17 @@
-https://adb-2976959560275018.18.azuredatabricks.net/editor/notebooks/3255383042336388?o=2976959560275018
+%sql
+SELECT COUNT(DISTINCT cohort_id) AS patient_count
+FROM deid.derived.encounter_dx
+WHERE icd10_code LIKE 'J45%'
+    AND YEAR(enc_contact_date) = 2022
+    AND cohort_id NOT IN (
+        SELECT cohort_id
+        FROM deid.derived.encounter_dx
+        WHERE cohort_id IS NOT NULL
+            AND (
+                icd10_code LIKE 'J96.2%'
+                OR icd10_code RLIKE '^J44[.][1-9]'
+                OR icd10_code RLIKE '^J43[.][0-9]'
+                OR icd10_code LIKE 'J40%'
+                OR icd10_code LIKE 'E84.9%'
+            )
+    )
