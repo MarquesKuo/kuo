@@ -1,16 +1,14 @@
-# Q7: Count asthma patients without exclusion diagnoses
+# Q7: Count asthma patients without any exclusion diagnosis
 
 denominator_patients = spark.sql(f"""
     SELECT DISTINCT cohort_id AS patient_id
     FROM {DIAG_TABLE}
-    WHERE year(enc_contact_date) = 2022
-        AND icd10_code LIKE 'J45%'
+    WHERE icd10_code LIKE 'J45%'
         AND cohort_id IS NOT NULL
         AND cohort_id NOT IN (
-            SELECT DISTINCT cohort_id
+            SELECT cohort_id
             FROM {DIAG_TABLE}
-            WHERE year(enc_contact_date) = 2022
-                AND cohort_id IS NOT NULL
+            WHERE cohort_id IS NOT NULL
                 AND (
                     icd10_code LIKE 'J96.2%'
                     OR icd10_code RLIKE '^J44[.][1-9]'
