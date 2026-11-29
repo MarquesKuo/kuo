@@ -1,37 +1,19 @@
-# Q7: Calculate the denominator
+from pyspark.sql import functions as F
 
-# Convert patient DataFrames into sets
-set_asthma = set(row.patient_id for row in asthma_patients.collect())
-set_q2 = set(row.patient_id for row in resp_failure_patients.collect())
-set_q3 = set(row.patient_id for row in copd_patients.collect())
-set_q4 = set(row.patient_id for row in emphysema_patients.collect())
-set_q5 = set(row.patient_id for row in other_copd_patients.collect())
-set_q6 = set(row.patient_id for row in cystic_fibrosis_patients.collect())
+groups = {
+    "Q2 resp_failure": resp_failure_patients,
+    "Q3 copd": copd_patients,
+    "Q4 emphysema": emphysema_patients,
+    "Q5 other_copd": other_copd_patients,
+    "Q6 cystic_fibrosis": cystic_fibrosis_patients,
+}
 
-# Combine all exclusion patients
-set_excluded = set_q2 | set_q3 | set_q4 | set_q5 | set_q6
+print("Q1 asthma:", asthma_patients.count())
+for name, df in groups.items():
+    overlap = asthma_patients.join(df, "patient_id", "inner").count()
+    print(f"{name}: total={df.count()}, 与哮喘重叠={overlap}")
 
-# Remove patients with exclusion diagnoses
-set_denominator = set_asthma - set_excluded
-
-# Identify patients aged 5-64
-age_patients = spark.sql(f"""
-    SELECT DISTINCT cohort_id AS patient_id
-    FROM {PATIENT_TABLE}
-    WHERE timestampdiff(YEAR, birth_date, DATE '2022-12-31')
-          BETWEEN 5 AND 64
-        AND cohort_id IS NOT NULL
-""")
-
-# Convert age-eligible patients into a set
-set_age = set(row.patient_id for row in age_patients.collect())
-
-# Apply age restriction
-set_final_denominator = set_denominator & set_age
-
-# Count unique eligible patients
-denominator = len(set_final_denominator)
-
-print("Asthma patients:", len(set_asthma))
-print("Asthma patients after exclusions:", len(set_denominator))
-print("Final denominator (age 5-64):", denominator)
+excluded = (resp_failure_patients.union(copd_patients).union(emphysema_patients)
+            .union(other_copd_patients).union(cystic_fibrosis_patients).distinct())
+print("被排除的哮喘患者:", asthma_patients.join(excluded, "patient_id", "inner").count())
+print("Q7:", asthma_patients.join(excluded, "patient_id", "left_anti").count())
