@@ -1,28 +1,23 @@
-# Q7: Identify asthma patients aged 5-64 at encounter
-
-asthma_age_patients = spark.sql(f"""
-    SELECT DISTINCT d.cohort_id AS patient_id
-    FROM {DIAG_TABLE} d
-    INNER JOIN {PATIENT_TABLE} p
-        ON d.cohort_id = p.cohort_id
-    WHERE d.icd10_code LIKE 'J45%'
-        AND year(d.enc_contact_date) = 2022
-        AND timestampdiff(
-            YEAR, p.birth_date, d.enc_contact_date
-        ) BETWEEN 5 AND 64
+# 口径A：当前口径（排除诊断限定 2022 年）
+excl_2022 = spark.sql(f"""
+    SELECT DISTINCT cohort_id AS patient_id FROM {DIAG_TABLE}
+    WHERE year(enc_contact_date) = 2022 AND cohort_id IS NOT NULL
+      AND (icd10_code LIKE 'J96.2%' OR icd10_code RLIKE '^J44[.][1-9]'
+        OR icd10_code RLIKE '^J43[.][0-9]' OR icd10_code LIKE 'J40%'
+        OR icd10_code LIKE 'E84.9%')
 """)
 
-# Convert asthma patients into a set
-set_asthma_age = set(
-    row.patient_id for row in asthma_age_patients.collect()
-)
+# 口径B：排除诊断不限年份（整个数据里出现过就排除）
+excl_any = spark.sql(f"""
+    SELECT DISTINCT cohort_id AS patient_id FROM {DIAG_TABLE}
+    WHERE cohort_id IS NOT NULL
+      AND (icd10_code LIKE 'J96.2%' OR icd10_code RLIKE '^J44[.][1-9]'
+        OR icd10_code RLIKE '^J43[.][0-9]' OR icd10_code LIKE 'J40%'
+        OR icd10_code LIKE 'E84.9%')
+""")
 
-# Combine exclusion patients from Q2-Q6
-set_excluded = set_q2 | set_q3 | set_q4 | set_q5 | set_q6
+print("A 排除限2022:", asthma_patients.join(excl_2022, "patient_id", "left_anti").count())
+print("B 排除不限年份:", asthma_patients.join(excl_any, "patient_id", "left_anti").count())
 
-# Remove patients with exclusion diagnoses
-set_final_denominator = set_asthma_age - set_excluded
-
-# Count unique patients
-denominator = len(set_final_denominator)
-denominator
+# 看看表结构，确认有没有年龄/出生日期/就诊ID等字段
+spark.sql(f"DESCRIBE {DIAG_TABLE}").show(50, truncate=False)
