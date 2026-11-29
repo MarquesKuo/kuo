@@ -1,19 +1,28 @@
-from pyspark.sql import functions as F
+# Q7: Identify asthma patients aged 5-64 at encounter
 
-groups = {
-    "Q2 resp_failure": resp_failure_patients,
-    "Q3 copd": copd_patients,
-    "Q4 emphysema": emphysema_patients,
-    "Q5 other_copd": other_copd_patients,
-    "Q6 cystic_fibrosis": cystic_fibrosis_patients,
-}
+asthma_age_patients = spark.sql(f"""
+    SELECT DISTINCT d.cohort_id AS patient_id
+    FROM {DIAG_TABLE} d
+    INNER JOIN {PATIENT_TABLE} p
+        ON d.cohort_id = p.cohort_id
+    WHERE d.icd10_code LIKE 'J45%'
+        AND year(d.enc_contact_date) = 2022
+        AND timestampdiff(
+            YEAR, p.birth_date, d.enc_contact_date
+        ) BETWEEN 5 AND 64
+""")
 
-print("Q1 asthma:", asthma_patients.count())
-for name, df in groups.items():
-    overlap = asthma_patients.join(df, "patient_id", "inner").count()
-    print(f"{name}: total={df.count()}, 与哮喘重叠={overlap}")
+# Convert asthma patients into a set
+set_asthma_age = set(
+    row.patient_id for row in asthma_age_patients.collect()
+)
 
-excluded = (resp_failure_patients.union(copd_patients).union(emphysema_patients)
-            .union(other_copd_patients).union(cystic_fibrosis_patients).distinct())
-print("被排除的哮喘患者:", asthma_patients.join(excluded, "patient_id", "inner").count())
-print("Q7:", asthma_patients.join(excluded, "patient_id", "left_anti").count())
+# Combine exclusion patients from Q2-Q6
+set_excluded = set_q2 | set_q3 | set_q4 | set_q5 | set_q6
+
+# Remove patients with exclusion diagnoses
+set_final_denominator = set_asthma_age - set_excluded
+
+# Count unique patients
+denominator = len(set_final_denominator)
+denominator
