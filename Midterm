@@ -1,6 +1,7 @@
+# Q7: Calculate the denominator
+
 # Convert patient DataFrames into sets
 set_asthma = set(row.patient_id for row in asthma_patients.collect())
-
 set_q2 = set(row.patient_id for row in resp_failure_patients.collect())
 set_q3 = set(row.patient_id for row in copd_patients.collect())
 set_q4 = set(row.patient_id for row in emphysema_patients.collect())
@@ -10,9 +11,27 @@ set_q6 = set(row.patient_id for row in cystic_fibrosis_patients.collect())
 # Combine all exclusion patients
 set_excluded = set_q2 | set_q3 | set_q4 | set_q5 | set_q6
 
-# Remove exclusion patients from asthma patients
+# Remove patients with exclusion diagnoses
 set_denominator = set_asthma - set_excluded
 
-# Count unique patients
-denominator = len(set_denominator)
-denominator
+# Identify patients aged 5-64
+age_patients = spark.sql(f"""
+    SELECT DISTINCT cohort_id AS patient_id
+    FROM {PATIENT_TABLE}
+    WHERE timestampdiff(YEAR, birth_date, DATE '2022-12-31')
+          BETWEEN 5 AND 64
+        AND cohort_id IS NOT NULL
+""")
+
+# Convert age-eligible patients into a set
+set_age = set(row.patient_id for row in age_patients.collect())
+
+# Apply age restriction
+set_final_denominator = set_denominator & set_age
+
+# Count unique eligible patients
+denominator = len(set_final_denominator)
+
+print("Asthma patients:", len(set_asthma))
+print("Asthma patients after exclusions:", len(set_denominator))
+print("Final denominator (age 5-64):", denominator)
