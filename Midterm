@@ -1,28 +1,18 @@
-# Identify asthma patients
-asthma_patients_q7 = spark.sql(f"""
-    SELECT DISTINCT cohort_id AS patient_id
-    FROM {DIAG_TABLE}
-    WHERE icd10_code LIKE 'J45%'
-        AND cohort_id IS NOT NULL
-""")
+# Convert patient DataFrames into sets
+set_asthma = set(row.patient_id for row in asthma_patients.collect())
 
-# Identify patients with exclusion diagnoses
-excluded_patients_q7 = spark.sql(f"""
-    SELECT DISTINCT cohort_id AS patient_id
-    FROM {DIAG_TABLE}
-    WHERE (
-        icd10_code LIKE 'J96.0%'
-        OR icd10_code LIKE 'J96.2%'
-        OR icd10_code LIKE 'J44%'
-        OR icd10_code LIKE 'J43%'
-        OR icd10_code LIKE 'J40%'
-        OR icd10_code LIKE 'E84%'
-    )
-    AND cohort_id IS NOT NULL
-""")
+set_q2 = set(row.patient_id for row in resp_failure_patients.collect())
+set_q3 = set(row.patient_id for row in copd_patients.collect())
+set_q4 = set(row.patient_id for row in emphysema_patients.collect())
+set_q5 = set(row.patient_id for row in other_copd_patients.collect())
+set_q6 = set(row.patient_id for row in cystic_fibrosis_patients.collect())
 
-# Remove patients with exclusion diagnoses
-denominator_patients = asthma_patients_q7.subtract(excluded_patients_q7)
+# Combine all exclusion patients
+set_excluded = set_q2 | set_q3 | set_q4 | set_q5 | set_q6
 
-denominator = denominator_patients.count()
+# Remove exclusion patients from asthma patients
+set_denominator = set_asthma - set_excluded
+
+# Count unique patients
+denominator = len(set_denominator)
 denominator
