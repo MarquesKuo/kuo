@@ -3,19 +3,12 @@
 
 SELECT COUNT(DISTINCT d.cohort_id) AS Q7
 FROM deid.derived.encounter_dx d
-
 INNER JOIN deid.derived.epic_patient p
     ON d.cohort_id = p.cohort_id
-
-INNER JOIN deid.derived.epic_all_encounters e
-    ON d.pat_enc_csn_id = e.pat_enc_csn_id
-    AND d.cohort_id = e.cohort_id
-
-WHERE d.icd10_code LIKE 'J45%'
-AND YEAR(e.contact_date) = 2022
-AND DATEDIFF(YEAR, p.birth_date, e.contact_date)
+WHERE YEAR(d.enc_contact_date) = 2022
+AND d.icd10_code LIKE 'J45%'
+AND DATEDIFF(YEAR, p.birth_date, d.enc_contact_date)
     BETWEEN 5 AND 64
-
 AND d.cohort_id NOT IN (
     SELECT DISTINCT cohort_id
     FROM deid.derived.encounter_dx
@@ -24,7 +17,7 @@ AND d.cohort_id NOT IN (
     AND (
         icd10_code LIKE 'J96.2%'
         OR icd10_code RLIKE '^J44[.][1-9]'
-        OR icd10_code RLIKE '^J43[.][0-9]'
+        OR icd10_code RLIKE '^J43[.][1-9]'
         OR icd10_code LIKE 'J40%'
         OR icd10_code LIKE 'E84.9%'
     )
