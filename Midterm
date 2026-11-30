@@ -1,15 +1,25 @@
 %sql
--- Q7
+-- Q7: Asthma diagnosis and visit during measurement period
 
-SELECT COUNT(DISTINCT d.cohort_id) AS Q7
-FROM deid.derived.encounter_dx d
+SELECT COUNT(DISTINCT e.cohort_id) AS Q7
+FROM deid.derived.epic_all_encounters e
+
 INNER JOIN deid.derived.epic_patient p
-    ON d.cohort_id = p.cohort_id
-WHERE YEAR(d.enc_contact_date) = 2022
-AND d.icd10_code LIKE 'J45%'
-AND DATEDIFF(YEAR, p.birth_date, DATE '2022-01-01')
+    ON e.cohort_id = p.cohort_id
+
+WHERE YEAR(e.contact_date) = 2022
+
+AND DATEDIFF(YEAR, p.birth_date, e.contact_date)
     BETWEEN 5 AND 64
-AND d.cohort_id NOT IN (
+
+AND e.cohort_id IN (
+    SELECT DISTINCT cohort_id
+    FROM deid.derived.encounter_dx
+    WHERE icd10_code LIKE 'J45%'
+    AND enc_contact_date < '2023-01-01'
+)
+
+AND e.cohort_id NOT IN (
     SELECT DISTINCT cohort_id
     FROM deid.derived.encounter_dx
     WHERE YEAR(enc_contact_date) = 2022
