@@ -1,17 +1,24 @@
 %sql
-SELECT COUNT(DISTINCT cohort_id) AS patient_count
-FROM deid.derived.encounter_dx
-WHERE icd10_code LIKE 'J45%'
-    AND YEAR(enc_contact_date) = 2022
-    AND cohort_id NOT IN (
-        SELECT cohort_id
-        FROM deid.derived.encounter_dx
-        WHERE cohort_id IS NOT NULL
-            AND (
-                icd10_code LIKE 'J96.2%'
-                OR icd10_code RLIKE '^J44[.][1-9]'
-                OR icd10_code RLIKE '^J43[.][0-9]'
-                OR icd10_code LIKE 'J40%'
-                OR icd10_code LIKE 'E84.9%'
-            )
+-- Q7
+
+SELECT COUNT(DISTINCT d.cohort_id) AS Q7
+FROM deid.derived.encounter_dx d
+INNER JOIN deid.derived.epic_patient p
+    ON d.cohort_id = p.cohort_id
+WHERE YEAR(d.enc_contact_date) = 2022
+AND d.icd10_code LIKE 'J45%'
+AND DATEDIFF(YEAR, p.birth_date, DATE '2022-01-01')
+    BETWEEN 5 AND 64
+AND d.cohort_id NOT IN (
+    SELECT DISTINCT cohort_id
+    FROM deid.derived.encounter_dx
+    WHERE YEAR(enc_contact_date) = 2022
+    AND cohort_id IS NOT NULL
+    AND (
+        icd10_code LIKE 'J96.2%'
+        OR icd10_code RLIKE '^J44[.][1-9]'
+        OR icd10_code RLIKE '^J43[.][0-9]'
+        OR icd10_code LIKE 'J40%'
+        OR icd10_code LIKE 'E84.9%'
     )
+);
