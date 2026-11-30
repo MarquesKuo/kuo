@@ -1,28 +1,28 @@
-meds = meds_raw.copy()
+%sql
+-- Q12
 
-# 1. add two True/False columns, is_saba and is_ocs
+SELECT COUNT(DISTINCT d.cohort_id) AS Q12
+FROM deid.derived.encounter_dx d
 
-meds["is_saba"] = (
-    meds["pharmaceutical_class"].str.startswith("BETA", na=False)
-    & meds["pharmaceutical_class"].str.contains("INH", na=False)
-    & meds["pharmaceutical_class"].str.contains("SHORT", na=False)
+INNER JOIN deid.derived.epic_all_encounters e
+    ON d.pat_enc_csn_id = e.pat_enc_csn_id
+    AND d.cohort_id = e.cohort_id
+
+INNER JOIN deid.derived.med_orders m
+    ON d.pat_enc_csn_id = m.pat_enc_csn_id
+    AND d.cohort_id = m.cohort_id
+
+WHERE YEAR(e.contact_date) = 2018
+AND YEAR(m.ordering_dttm) = 2018
+AND e.ed_visit_yn = 'Y'
+
+AND d.icd10_code IN (
+    'J45.21',
+    'J45.31',
+    'J45.41',
+    'J45.51',
+    'J45.901'
 )
 
-meds["is_ocs"] = (
-    meds["pharmaceutical_class"] == "GLUCOCORTICOIDS"
-)
-
-# 2. group by patient_id and aggregate
-
-meds_pt = (
-    meds.groupby("patient_id")
-    .agg(
-        n_med_orders=("patient_id", "size"),
-        n_med_classes=("pharmaceutical_class", "nunique"),
-        has_saba=("is_saba", "max"),
-        has_ocs=("is_ocs", "max"),
-    )
-    .reset_index()
-)
-
-meds_pt.head()
+AND m.pharmaceutical_class = 'GLUCOCORTICOIDS'
+AND UPPER(m.route) = 'ORAL';
