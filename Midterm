@@ -1,28 +1,28 @@
-%sql
-CREATE OR REPLACE TEMP VIEW q7_patients AS
+meds = meds_raw.copy()
 
-SELECT DISTINCT d.cohort_id
-FROM deid.derived.encounter_dx d
-INNER JOIN deid.derived.epic_patient p
-    ON d.cohort_id = p.cohort_id
-WHERE YEAR(d.enc_contact_date) = 2022
-AND d.icd10_code LIKE 'J45%'
-AND DATEDIFF(YEAR, p.birth_date, d.enc_contact_date)
-    BETWEEN 5 AND 64
-AND d.cohort_id NOT IN (
-    SELECT DISTINCT cohort_id
-    FROM deid.derived.encounter_dx
-    WHERE YEAR(enc_contact_date) = 2022
-    AND cohort_id IS NOT NULL
-    AND (
-        icd10_code LIKE 'J96.2%'
-        OR icd10_code RLIKE '^J44[.][1-9]'
-        OR icd10_code RLIKE '^J43[.][1-9]'
-        OR icd10_code LIKE 'J40%'
-        OR icd10_code LIKE 'E84.9%'
+# 1. add two True/False columns, is_saba and is_ocs
+
+meds["is_saba"] = (
+    meds["pharmaceutical_class"].str.startswith("BETA", na=False)
+    & meds["pharmaceutical_class"].str.contains("INH", na=False)
+    & meds["pharmaceutical_class"].str.contains("SHORT", na=False)
+)
+
+meds["is_ocs"] = (
+    meds["pharmaceutical_class"] == "GLUCOCORTICOIDS"
+)
+
+# 2. group by patient_id and aggregate
+
+meds_pt = (
+    meds.groupby("patient_id")
+    .agg(
+        n_med_orders=("patient_id", "size"),
+        n_med_classes=("pharmaceutical_class", "nunique"),
+        has_saba=("is_saba", "max"),
+        has_ocs=("is_ocs", "max"),
     )
-);
+    .reset_index()
+)
 
-%sql
-SELECT COUNT(DISTINCT cohort_id) AS Q7
-FROM q7_patients;
+meds_pt.head()
