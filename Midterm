@@ -1,7 +1,7 @@
 %sql
--- Q7
+CREATE OR REPLACE TEMP VIEW q7_patients AS
 
-SELECT COUNT(DISTINCT d.cohort_id) AS Q7
+SELECT DISTINCT d.cohort_id
 FROM deid.derived.encounter_dx d
 INNER JOIN deid.derived.epic_patient p
     ON d.cohort_id = p.cohort_id
@@ -22,3 +22,7 @@ AND d.cohort_id NOT IN (
         OR icd10_code LIKE 'E84.9%'
     )
 );
+
+%sql
+SELECT COUNT(DISTINCT cohort_id) AS Q7
+FROM q7_patients;
