@@ -15,14 +15,5 @@ INNER JOIN deid.derived.med_orders m
 WHERE YEAR(e.contact_date) = 2018
 AND YEAR(m.ordering_dttm) = 2018
 AND e.ed_visit_yn = 'Y'
-
-AND d.icd10_code IN (
-    'J45.21',
-    'J45.31',
-    'J45.41',
-    'J45.51',
-    'J45.901'
-)
-
-AND m.pharmaceutical_class = 'GLUCOCORTICOIDS'
-AND UPPER(m.route) = 'ORAL';
+AND d.icd10_code LIKE 'J45%'
+AND m.pharmaceutical_class = 'GLUCOCORTICOIDS';
