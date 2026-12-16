@@ -1,22 +1,27 @@
-df_hosp = spark.sql("""
-SELECT DISTINCT e.cohort_id, e.pat_enc_csn_id
-FROM deid.derived.epic_all_encounters e
-INNER JOIN deid.derived.hosp_admit_dx d
-ON e.pat_enc_csn_id = d.pat_enc_csn_id
-WHERE e.has_hospital_enc = 'Y'
-AND year(e.contact_date) = 2025
-AND d.icd10_code IN ('J45.51', 'J45.52', 'J45.901')
-""").toPandas()
+final_cols = [
+    'osler_id', 'gender', 'race', 'age', 'age_cat',
+    'ocs', 'ics', 'saba', 'exacer', 'exacer_lvl',
+    'hosp_num', 'is_hosp',
+    'el_pulmcirc', 'el_renlfail', 'el_coag',
+    'el_arth', 'el_dm', 'el_tumor', 'el_drug',
+    'el_perivasc', 'el_hypothy', 'el_neuro',
+    'el_aids', 'el_valve', 'el_wghtloss',
+    'el_ulcer', 'el_anemdef', 'el_dmcx',
+    'el_htncx', 'el_chf', 'el_lymph',
+    'el_psych', 'el_para', 'el_htn',
+    'el_obese', 'el_alcohol', 'el_lytes',
+    'el_liver', 'el_bldloss', 'el_depress',
+    'el_mets', 'el_chrnlung',
+    'chronic bronchitis', 'sinusitis', 'copd',
+    'emphysema', 'acute_bronchitis', 'cystic_fibrosis'
+]
 
-srs_hosp = df_hosp.groupby('cohort_id')['pat_enc_csn_id'].nunique()
+df_vital = df_vital.rename(columns={
+    'genderabbr': 'gender',
+    'first_race': 'race'
+})
 
-df3 = df2.copy()
+df_final = df_vital[final_cols].copy()
 
-df3['hosp_num'] = df3.osler_id.map(srs_hosp).fillna(0).astype(int)
-
-df3['is_hosp'] = (df3.hosp_num > 0).astype(int)
-
-assert len(df3) == 205213
-assert df3.osler_id.is_unique
-
-df_step5 = df3.copy()
+assert df_final.osler_id.is_unique
+print(df_final.shape)
