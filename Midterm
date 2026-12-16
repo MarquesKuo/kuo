@@ -1,19 +1,22 @@
-%sql
--- Q12
+df_hosp = spark.sql("""
+SELECT DISTINCT e.cohort_id, e.pat_enc_csn_id
+FROM deid.derived.epic_all_encounters e
+INNER JOIN deid.derived.hosp_admit_dx d
+ON e.pat_enc_csn_id = d.pat_enc_csn_id
+WHERE e.has_hospital_enc = 'Y'
+AND year(e.contact_date) = 2025
+AND d.icd10_code IN ('J45.51', 'J45.52', 'J45.901')
+""").toPandas()
 
-SELECT COUNT(DISTINCT d.cohort_id) AS Q12
-FROM deid.derived.encounter_dx d
+srs_hosp = df_hosp.groupby('cohort_id')['pat_enc_csn_id'].nunique()
 
-INNER JOIN deid.derived.epic_all_encounters e
-    ON d.pat_enc_csn_id = e.pat_enc_csn_id
-    AND d.cohort_id = e.cohort_id
+df3 = df2.copy()
 
-INNER JOIN deid.derived.med_orders m
-    ON d.pat_enc_csn_id = m.pat_enc_csn_id
-    AND d.cohort_id = m.cohort_id
+df3['hosp_num'] = df3.osler_id.map(srs_hosp).fillna(0).astype(int)
 
-WHERE YEAR(e.contact_date) = 2018
-AND YEAR(m.ordering_dttm) = 2018
-AND e.ed_visit_yn = 'Y'
-AND d.icd10_code LIKE 'J45%'
-AND m.pharmaceutical_class = 'GLUCOCORTICOIDS';
+df3['is_hosp'] = (df3.hosp_num > 0).astype(int)
+
+assert len(df3) == 205213
+assert df3.osler_id.is_unique
+
+df_step5 = df3.copy()
