@@ -1,27 +1,66 @@
-final_cols = [
-    'osler_id', 'gender', 'race', 'age', 'age_cat',
-    'ocs', 'ics', 'saba', 'exacer', 'exacer_lvl',
-    'hosp_num', 'is_hosp',
-    'el_pulmcirc', 'el_renlfail', 'el_coag',
-    'el_arth', 'el_dm', 'el_tumor', 'el_drug',
-    'el_perivasc', 'el_hypothy', 'el_neuro',
-    'el_aids', 'el_valve', 'el_wghtloss',
-    'el_ulcer', 'el_anemdef', 'el_dmcx',
-    'el_htncx', 'el_chf', 'el_lymph',
-    'el_psych', 'el_para', 'el_htn',
-    'el_obese', 'el_alcohol', 'el_lytes',
-    'el_liver', 'el_bldloss', 'el_depress',
-    'el_mets', 'el_chrnlung',
-    'chronic bronchitis', 'sinusitis', 'copd',
-    'emphysema', 'acute_bronchitis', 'cystic_fibrosis'
-]
+Goal of the Final
+Your goal is to build a single flat CSV file. You will build the file step by step by querying REACH tables, merging and transforming the queried data using pandas, and performing Python functions as checks along the way.
 
-df_vital = df_vital.rename(columns={
-    'genderabbr': 'gender',
-    'first_race': 'race'
-})
+At the end you will do a count of the number of rows and columns in the resulting csv. There are 15 guiding questions along the way to ensure you are properly transforming the data. Please enter your answers in the BIDS classroom.
 
-df_final = df_vital[final_cols].copy()
+Deliverable and Specifications
+The researchers would like a 'flat' CSV file of:
 
-assert df_final.osler_id.is_unique
-print(df_final.shape)
+all the patients in the REACH database who meet the cohort criteria
+one patient per row (osler_id is the unique key; there must be no duplicate patients)
+all the measurements per patient in columns (one column per field in the table below)
+field	definition
+gender	patient gender
+race	patient race
+age	patient age in years
+age_cat	patient age binned in decades
+ocs	whether the patient had an OCS prescription
+ics	whether the patient had an ICS prescription
+saba	whether the patient had an SABA prescription
+exacer	number of exacerbations
+exacer_lvl	binned exacerbations by 0,1-2,2-3,4-5,5+
+hosp_num	number of hospital visits due to Asthma exacerbation
+is_hosp	whether they were hospitalized
+el_pulmcirc	does the patient have PULMCIRC comorbidity
+el_renlfail	does the patient have RENLFAIL comorbidity
+el_coag	does the patient have COAG comorbidity
+el_arth	does the patient have ARTH comorbidity
+el_dm	does the patient have DM comorbidity
+el_tumor	does the patient have TUMOR comorbidity
+el_drug	does the patient have DRUG comorbidity
+el_perivasc	does the patient have PERIVASC comorbidity
+el_hypothy	does the patient have HYPOTHY comorbidity
+el_neuro	does the patient have NEURO comorbidity
+el_aids	does the patient have AIDS comorbidity
+el_valve	does the patient have VALVE comorbidity
+el_wghtloss	does the patient have WGHTLOSS comorbidity
+el_ulcer	does the patient have ULCER comorbidity
+el_anemdef	does the patient have ANEMDEF comorbidity
+el_dmcx	does the patient have DMCX comorbidity
+el_htncx	does the patient have HTNCX comorbidity
+el_chf	does the patient have CHF comorbidity
+el_lymph	does the patient have LYMPH comorbidity
+el_psych	does the patient have PSYCH comorbidity
+el_para	does the patient have PARA comorbidity
+el_htn	does the patient have HTN comorbidity
+el_obese	does the patient have OBESE comorbidity
+el_alcohol	does the patient have ALCOHOL comorbidity
+el_lytes	does the patient have LYTES comorbidity
+el_liver	does the patient have LIVER comorbidity
+el_bldloss	does the patient have BLDLOSS comorbidity
+el_depress	does the patient have DEPRESS comorbidity
+el_mets	does the patient have METS comorbidity
+el_chrnlung	does the patient have CHRNLUNG comorbidity
+chronic bronchitis	does the patient have a diagnosis for Chronic Bronchitis
+sinusitis	does the patient have a diagnosis for Sinusitis
+copd	does the patient have a diagnosis for copd
+emphysema	does the patient have a diagnosis for Emphysema
+acute_bronchitis	does the patient have a diagnosis for Acute Bronchitis
+cystic_fibrosis	does the patient have a diagnosis for Cystic Fibrosis
+Guidelines
+Start from the patient cohort created in Step 1 and left join every new field onto it, so no patient is dropped along the way.
+Aggregate each source table to one row per patient before merging (for example, counts, flags, or latest values). Merging row-level data will create duplicate patients.
+Encode yes/no fields as 1 (yes) or 0 (no). A patient with no matching records should receive 0, not a missing value.
+Use the exact column names in the table below so your file can be graded.
+After each merge, check that the number of rows in df still equals the number of patients in your cohort.
+At the end, export df to CSV with one header row and no index column.
