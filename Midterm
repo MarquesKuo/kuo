@@ -1,147 +1,52 @@
-==== person =====
-root
- |-- person_id: integer (nullable = true)
- |-- gender_concept_id: integer (nullable = true)
- |-- year_of_birth: integer (nullable = true)
- |-- month_of_birth: integer (nullable = true)
- |-- day_of_birth: integer (nullable = true)
- |-- birth_datetime: timestamp (nullable = true)
- |-- race_concept_id: integer (nullable = true)
- |-- ethnicity_concept_id: integer (nullable = true)
- |-- location_id: integer (nullable = true)
- |-- provider_id: integer (nullable = true)
- |-- care_site_id: integer (nullable = true)
- |-- person_source_value: string (nullable = true)
- |-- gender_source_value: string (nullable = true)
- |-- gender_source_concept_id: integer (nullable = true)
- |-- race_source_value: string (nullable = true)
- |-- race_source_concept_id: integer (nullable = true)
- |-- ethnicity_source_value: string (nullable = true)
- |-- ethnicity_source_concept_id: integer (nullable = true)
+required_columns = {
+    "person": [
+        "person_id", "gender_concept_id",
+        "year_of_birth", "month_of_birth",
+        "race_concept_id", "ethnicity_concept_id"
+    ],
+    "condition_occurrence": [
+        "person_id", "condition_concept_id",
+        "condition_start_date"
+    ],
+    "procedure_occurrence": [
+        "person_id", "procedure_concept_id",
+        "procedure_date"
+    ],
+    "measurement": [
+        "person_id", "measurement_concept_id",
+        "measurement_date", "value_as_number"
+    ],
+    "observation": [
+        "person_id", "observation_concept_id",
+        "observation_date", "value_as_number",
+        "value_as_string"
+    ],
+    "visit_occurrence": [
+        "person_id", "visit_concept_id",
+        "visit_start_date"
+    ],
+    "drug_exposure": [
+        "person_id", "drug_exposure_id",
+        "drug_concept_id", "drug_exposure_start_date"
+    ],
+    "concept": [
+        "concept_id", "concept_name", "concept_code"
+    ],
+    "concept_relationship": [
+        "concept_id_1", "concept_id_2",
+        "relationship_id"
+    ]
+}
 
+for table, required in required_columns.items():
+    try:
+        actual = set(spark.table(f"deid.omop.{table}").columns)
+        missing = [c for c in required if c not in actual]
 
-===== condition_occurrence =====
-root
- |-- condition_occurrence_id: integer (nullable = true)
- |-- person_id: integer (nullable = true)
- |-- condition_concept_id: integer (nullable = true)
- |-- condition_start_date: date (nullable = true)
- |-- condition_start_datetime: timestamp (nullable = true)
- |-- condition_end_date: date (nullable = true)
- |-- condition_end_datetime: timestamp (nullable = true)
- |-- condition_type_concept_id: integer (nullable = true)
- |-- condition_status_concept_id: integer (nullable = true)
- |-- stop_reason: string (nullable = true)
- |-- provider_id: integer (nullable = true)
- |-- visit_occurrence_id: integer (nullable = true)
- |-- visit_detail_id: integer (nullable = true)
- |-- condition_source_value: string (nullable = true)
- |-- condition_source_concept_id: integer (nullable = true)
- |-- condition_status_source_value: string (nullable = true)
+        print(
+            f"{table:25s}",
+            "PASS" if not missing else f"MISSING: {missing}"
+        )
 
-
-===== procedure_occurrence =====
-root
- |-- procedure_occurrence_id: integer (nullable = true)
- |-- person_id: integer (nullable = true)
- |-- procedure_concept_id: integer (nullable = true)
- |-- procedure_date: date (nullable = true)
- |-- procedure_datetime: timestamp (nullable = true)
- |-- procedure_end_date: date (nullable = true)
- |-- procedure_end_datetime: timestamp (nullable = true)
- |-- procedure_type_concept_id: integer (nullable = true)
- |-- modifier_concept_id: integer (nullable = true)
- |-- quantity: integer (nullable = true)
- |-- provider_id: integer (nullable = true)
- |-- visit_occurrence_id: integer (nullable = true)
- |-- visit_detail_id: integer (nullable = true)
- |-- procedure_source_value: string (nullable = true)
- |-- procedure_source_concept_id: integer (nullable = true)
- |-- modifier_source_value: string (nullable = true)
-
-
-===== measurement =====
-root
- |-- measurement_id: long (nullable = true)
- |-- person_id: integer (nullable = true)
- |-- measurement_concept_id: integer (nullable = true)
- |-- measurement_date: date (nullable = true)
- |-- measurement_datetime: timestamp (nullable = true)
- |-- measurement_time: string (nullable = true)
- |-- measurement_type_concept_id: integer (nullable = true)
- |-- operator_concept_id: integer (nullable = true)
- |-- value_as_number: double (nullable = true)
- |-- value_as_concept_id: integer (nullable = true)
- |-- unit_concept_id: integer (nullable = true)
- |-- range_low: double (nullable = true)
- |-- range_high: double (nullable = true)
- |-- provider_id: integer (nullable = true)
- |-- visit_occurrence_id: integer (nullable = true)
- |-- visit_detail_id: integer (nullable = true)
- |-- measurement_source_value: string (nullable = true)
- |-- measurement_source_concept_id: integer (nullable = true)
- |-- unit_source_value: string (nullable = true)
- |-- unit_source_concept_id: integer (nullable = true)
- |-- value_source_value: string (nullable = true)
- |-- measurement_event_id: long (nullable = true)
- |-- meas_event_field_concept_id: integer (nullable = true)
-
-
-===== observation =====
-root
- |-- observation_id: integer (nullable = true)
- |-- person_id: integer (nullable = true)
- |-- observation_concept_id: integer (nullable = true)
- |-- observation_date: date (nullable = true)
- |-- observation_datetime: timestamp (nullable = true)
- |-- observation_type_concept_id: integer (nullable = true)
- |-- value_as_number: double (nullable = true)
- |-- value_as_string: string (nullable = true)
- |-- value_as_concept_id: integer (nullable = true)
- |-- qualifier_concept_id: integer (nullable = true)
- |-- unit_concept_id: integer (nullable = true)
- |-- provider_id: integer (nullable = true)
- |-- visit_occurrence_id: integer (nullable = true)
- |-- visit_detail_id: integer (nullable = true)
- |-- observation_source_value: string (nullable = true)
- |-- observation_source_concept_id: integer (nullable = true)
- |-- unit_source_value: string (nullable = true)
- |-- qualifier_source_value: string (nullable = true)
- |-- value_source_value: string (nullable = true)
- |-- observation_event_id: long (nullable = true)
- |-- obs_event_field_concept_id: integer (nullable = true)
-
-
-===== visit_occurrence =====
-root
- |-- visit_occurrence_id: integer (nullable = true)
- |-- person_id: integer (nullable = true)
- |-- visit_concept_id: integer (nullable = true)
- |-- visit_start_date: date (nullable = true)
- |-- visit_start_datetime: timestamp (nullable = true)
- |-- visit_end_date: date (nullable = true)
- |-- visit_end_datetime: timestamp (nullable = true)
- |-- visit_type_concept_id: integer (nullable = true)
- |-- provider_id: integer (nullable = true)
- |-- care_site_id: integer (nullable = true)
- |-- visit_source_value: string (nullable = true)
- |-- visit_source_concept_id: integer (nullable = true)
- |-- admitted_from_concept_id: integer (nullable = true)
- |-- admitted_from_source_value: string (nullable = true)
- |-- discharged_to_concept_id: integer (nullable = true)
- |-- discharged_to_source_value: string (nullable = true)
- |-- preceding_visit_occurrence_id: integer (nullable = true)
-
-
-===== concept =====
-root
- |-- concept_id: integer (nullable = true)
- |-- concept_name: string (nullable = true)
- |-- domain_id: string (nullable = true)
- |-- vocabulary_id: string (nullable = true)
- |-- concept_class_id: string (nullable = true)
- |-- standard_concept: string (nullable = true)
- |-- concept_code: string (nullable = true)
- |-- valid_start_date: date (nullable = true)
- |-- valid_end_date: date (nullable = true)
- |-- invalid_reason: string (nullable = true)
+    except Exception as e:
+        print(f"{table:25s} ERROR: {type(e).__name__}: {str(e)[:150]}")
