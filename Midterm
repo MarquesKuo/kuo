@@ -1,45 +1,38 @@
-final_cols = [
-    'gender', 'race', 'age', 'age_cat',
-    'ocs', 'ics', 'saba', 'exacer', 'exacer_lvl',
-    'hosp_num', 'is_hosp',
-    'el_pulmcirc', 'el_renlfail', 'el_coag',
-    'el_arth', 'el_dm', 'el_tumor', 'el_drug',
-    'el_perivasc', 'el_hypothy', 'el_neuro',
-    'el_aids', 'el_valve', 'el_wghtloss',
-    'el_ulcer', 'el_anemdef', 'el_dmcx',
-    'el_htncx', 'el_chf', 'el_lymph',
-    'el_psych', 'el_para', 'el_htn',
-    'el_obese', 'el_alcohol', 'el_lytes',
-    'el_liver', 'el_bldloss', 'el_depress',
-    'el_mets', 'el_chrnlung',
-    'chronic bronchitis', 'sinusitis', 'copd',
-    'emphysema', 'acute_bronchitis', 'cystic_fibrosis'
+required_tables = [
+    "person",
+    "condition_occurrence",
+    "procedure_occurrence",
+    "measurement",
+    "observation",
+    "drug_exposure",
+    "visit_occurrence",
+    "concept",
+    "concept_relationship",
+    "concept_ancestor"
 ]
 
-df_vital = df_vital.rename(columns={
-    'genderabbr': 'gender',
-    'first_race': 'race'
-})
+schemas = [
+    row.databaseName
+    for row in spark.sql("SHOW SCHEMAS IN deid").collect()
+]
 
-# Check patient uniqueness
-assert df_vital.osler_id.is_unique
+found = []
 
-# Select required columns
-df_final = df_vital[final_cols].copy()
+for schema in schemas:
+    try:
+        tables = spark.sql(
+            f"SHOW TABLES IN `deid`.`{schema.replace('`', '``')}`"
+        ).collect()
 
-# Encode binary fields as 0 or 1
-binary_cols = ['ocs', 'ics', 'saba', 'is_hosp']
-binary_cols += [c for c in final_cols if c.startswith('el_')]
-binary_cols += final_cols[-6:]
+        for t in tables:
+            if t.tableName.lower() in required_tables:
+                found.append({
+                    "schema": schema,
+                    "table": t.tableName
+                })
+    except Exception as e:
+        print(f"Cannot inspect {schema}: {type(e).__name__}")
 
-df_final[binary_cols] = df_final[binary_cols].fillna(0).astype(int)
-
-# Validate final dimensions
-assert df_final.shape == (205213, 47)
-
-# Export CSV
-df_final.to_csv('asthma.csv', index=False)
-
-# Q14 and Q15
-print("Q14:", df_final.shape[0])
-print("Q15:", df_final.shape[1])
+display(spark.createDataFrame(found)) if found else print(
+    "No matching OMOP table names found."
+)
