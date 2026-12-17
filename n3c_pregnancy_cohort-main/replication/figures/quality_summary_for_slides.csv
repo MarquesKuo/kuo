@@ -1,0 +1,10 @@
+metric,value
+final_episode_rows,2105
+distinct_people,2066
+missing_inferred_start,0
+missing_inferred_end,1314
+specific_outcome_rows,168
+unspecified_PREG_rows,623
+missing_outcome_rows,1314
+negative_date_durations,0
+out_of_author_term_range_specific_outcomes,14

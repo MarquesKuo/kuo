@@ -1,0 +1,29 @@
+﻿domain_concept_id,domain_concept_name,mean_gestation_month,stddev_gestation_month,distinct_patients
+440457,Threatened miscarriage,1.8666666666666667,,1
+4132434,"Gestation period, 8 weeks",1.8666666666666665,0.0,2
+4126571,Fetal problem,6.2444444444444445,2.9933877748080637,3
+4025198,Hemorrhagic complication of pregnancy,2.3,0.6128258770283412,2
+440785,Vomiting of pregnancy,2.788888888888889,1.5973357447579648,2
+43530950,Complication occurring during pregnancy,2.9833333333333334,1.3906433363335435,2
+432441,Finding of length of gestation,1.9444444444444446,1.0521582756586754,3
+439658,Disorder of pregnancy,7.2444444444444445,4.657292171462981,2
+444114,Maternal AND/OR fetal condition affecting labor AND/OR delivery,6.483333333333334,3.2291209674185675,2
+435875,"Complication of pregnancy, childbirth and/or puerperium",3.559259259259259,1.5218572149567937,8
+4062791,"Endocrine, nutritional and metabolic disease complicating pregnancy, childbirth and puerperium",9.933333333333334,,1
+81636,Excessive fetal growth affecting management of mother,7.033333333333333,,1
+45763657,Suspected hereditary disease,3.246666666666667,0.9839263748427071,5
+43531419,Short cervical length in pregnancy,3.9833333333333334,1.1549410759380276,2
+4197245,"Gestation period, 12 weeks",3.29,0.9022673770856877,10
+436740,Cervical incompetence,4.333333333333333,0.5196152422706634,2
+3016999,Rubella virus IgG Ab [Units/volume] in Serum,9.933333333333334,,1
+4084768,Uncertain viability of pregnancy,7.95,0.683536555146996,2
+4253306,Suspected neurological disease,2.033333333333333,1.0306416555826872,5
+437623,Polyhydramnios,8.366666666666667,0.0,1
+4061157,Antenatal ultrasound scan abnormal,4.191666666666666,0.921308593148639,7
+435325,Umbilical cord complication,6.483333333333334,3.2291209674185675,2
+4060424,"Mental disorders during pregnancy, childbirth and the puerperium",4.055555555555555,0.07698003589194984,2
+37018878,High risk pregnancy due to recurrent pregnancy loss,3.6166666666666667,1.1549410759380279,2
+3038136,Choriogonadotropin.beta subunit [Units/volume] in Serum or Plasma,3.3625000000000003,1.4335478798454986,5
+4193062,Early stage of pregnancy,2.3,0.6128258770283412,2
+197050,Abnormality of organs AND/OR soft tissues of pelvis affecting pregnancy,2.8,0.0,2
+4218813,Third trimester pregnancy,8.366666666666667,0.0,1

@@ -1,0 +1,23 @@
+{
+  "upstream_script": "3_Define_pregnancy_episodes_with_HIP_algorithm.py",
+  "executed_utc": "2026-12-11T16:01:41.468977+00:00",
+  "clinical_schema": "mhf",
+  "vocabulary_schema": "dbo",
+  "original_visit_date_filter": "2018-01-01 < visit_date <= 2022-04-07",
+  "original_birth_year_filter": "1965 <= year_of_birth <= 2005",
+  "data_partner_id_proxy_used_for": [
+    "measurement",
+    "observation",
+    "procedure_occurrence",
+    "condition_occurrence"
+  ],
+  "proxy_value": "mhf_SINGLE_SITE_PROXY",
+  "hip_excel_input": "HIP_concepts.xlsx (independent of Step 2 result)",
+  "hip_episode_rows": 788,
+  "patient_level_episodes_exported": true,
+  "database_writes": false,
+  "execution_optimization": "localCheckpoint after major steps to truncate Spark logical plans",
+  "spark_driver_memory": "8g",
+  "spark_shuffle_partitions": 8,
+  "spark4_integer_day_offset_adapter": "Cast HIP gest_value, gestation week extrema, and term durations to INT"
+}

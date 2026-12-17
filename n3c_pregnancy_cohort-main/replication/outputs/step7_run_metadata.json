@@ -1,0 +1,30 @@
+{
+  "executed_utc": "2026-12-11T16:33:01.931069+00:00",
+  "source": "7_Infer_start_date_with_ESD_algorithm_and_add_metadata.py",
+  "functions": [
+    "get_timing_concepts",
+    "episodes_with_gestational_timing_info",
+    "merged_episodes_with_metadata"
+  ],
+  "input_merged_episode_rows": 2105,
+  "timing_evidence_rows": 6460,
+  "episodes_with_timing_evidence": 2075,
+  "final_episode_rows": 2105,
+  "input_files": [
+    "step6_merged_episodes.csv",
+    "PPS_concepts.xlsx",
+    "Matcho_term_durations.xlsx"
+  ],
+  "compatibility_fixes": [
+    "literal prefix regex instead of unescaped alternation",
+    "Spark4 try_cast invalid gestational values to null",
+    "date-null type rather than empty string",
+    "null date check instead of empty-string equality",
+    "zero-safe diagnostic overlap percentage"
+  ],
+  "clinical_concept_pushdown": true,
+  "read_only_postgresql": true,
+  "source_files_modified": false,
+  "data_partner_id_note": "Step 6 uses mhf_SINGLE_SITE_PROXY; not real site ID",
+  "export_contains_patient_level_dates_and_ids": true
+}

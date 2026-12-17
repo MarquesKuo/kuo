@@ -1,0 +1,47 @@
+﻿domain_concept_id,category,domain_concept_name,percent_episodes,mean_month,stddev_of_month,num_appearances
+437623,LB,Polyhydramnios,10.0,8.366666666666667,0.0,2
+43530950,AB,Complication occurring during pregnancy,3.389830508474576,2.9833333333333334,1.3906433363335435,2
+435325,LB,Umbilical cord complication,10.0,8.766666666666667,,1
+439658,LB,Disorder of pregnancy,10.0,9.933333333333334,0.0,2
+440457,SA,Threatened miscarriage,33.33333333333333,1.8666666666666667,,1
+432441,SA,Finding of length of gestation,33.33333333333333,1.8666666666666667,,1
+4218813,LB,Third trimester pregnancy,10.0,8.366666666666667,0.0,2
+4061157,AB,Antenatal ultrasound scan abnormal,10.16949152542373,4.285714285714286,0.9527459617992974,7
+4132434,SA,"Gestation period, 8 weeks",33.33333333333333,1.8666666666666667,0.0,2
+444114,LB,Maternal AND/OR fetal condition affecting labor AND/OR delivery,10.0,8.766666666666667,,1
+435875,SA,"Complication of pregnancy, childbirth and/or puerperium",33.33333333333333,1.8666666666666667,,1
+45763657,AB,Suspected hereditary disease,6.779661016949152,2.95,0.8390912191615844,4
+4126571,LB,Fetal problem,20.0,7.95,0.683536555146996,2
+4060424,AB,"Mental disorders during pregnancy, childbirth and the puerperium",3.389830508474576,4.055555555555555,0.07698003589194984,3
+37018878,AB,High risk pregnancy due to recurrent pregnancy loss,3.389830508474576,3.6166666666666667,1.1549410759380279,2
+4025198,SA,Hemorrhagic complication of pregnancy,33.33333333333333,1.8666666666666667,,1
+4197245,AB,"Gestation period, 12 weeks",16.94915254237288,3.29,0.9022673770856877,10
+4062791,LB,"Endocrine, nutritional and metabolic disease complicating pregnancy, childbirth and puerperium",10.0,9.933333333333334,,1
+45763657,SA,Suspected hereditary disease,33.33333333333333,4.433333333333334,,1
+3038136,AB,Choriogonadotropin.beta subunit [Units/volume] in Serum or Plasma,6.779661016949152,4.12,1.2831385133509337,5
+440785,AB,Vomiting of pregnancy,3.389830508474576,2.788888888888889,1.5973357447579648,3
+432441,AB,Finding of length of gestation,3.389830508474576,1.9833333333333334,1.4849242404917495,2
+81636,LB,Excessive fetal growth affecting management of mother,10.0,7.033333333333333,,1
+4193062,SA,Early stage of pregnancy,33.33333333333333,1.8666666666666667,,1
+197050,AB,Abnormality of organs AND/OR soft tissues of pelvis affecting pregnancy,3.389830508474576,2.8,0.0,2
+435875,AB,"Complication of pregnancy, childbirth and/or puerperium",11.864406779661017,3.770833333333333,1.4786778199587949,8
+43531419,AB,Short cervical length in pregnancy,3.389830508474576,3.9833333333333334,1.1549410759380276,2
+436740,AB,Cervical incompetence,3.389830508474576,4.333333333333333,0.5196152422706635,3
+3016999,LB,Rubella virus IgG Ab [Units/volume] in Serum,10.0,9.933333333333334,,1
+4084768,LB,Uncertain viability of pregnancy,20.0,7.95,0.683536555146996,2
+3038136,SA,Choriogonadotropin.beta subunit [Units/volume] in Serum or Plasma,33.33333333333333,2.1,0.2728450923957484,3
+4253306,AB,Suspected neurological disease,6.779661016949152,2.208333333333333,1.100967587910575,4
+4253306,LB,Suspected neurological disease,10.0,1.3333333333333333,,1
+4061157,LB,Antenatal ultrasound scan abnormal,10.0,3.533333333333333,,1
+439658,LB_FT,Disorder of pregnancy,10.0,9.0,0.0,2
+3016999,LB_FT,Rubella virus IgG Ab [Units/volume] in Serum,10.0,9.0,,1
+4126571,LB_FT,Fetal problem,20.0,8.1,0.8485281374238566,2
+4218813,LB_FT,Third trimester pregnancy,10.0,8.6,0.0,2
+81636,LB_FT,Excessive fetal growth affecting management of mother,10.0,7.1,,1
+4061157,LB_FT,Antenatal ultrasound scan abnormal,10.0,3.533333333333333,,1
+4084768,LB_FT,Uncertain viability of pregnancy,20.0,8.1,0.8485281374238566,2
+4253306,LB_FT,Suspected neurological disease,10.0,1.4,,1
+437623,LB_FT,Polyhydramnios,10.0,8.6,0.0,2
+444114,LB_FT,Maternal AND/OR fetal condition affecting labor AND/OR delivery,10.0,8.866666666666667,,1
+435325,LB_FT,Umbilical cord complication,10.0,8.866666666666667,,1
+4062791,LB_FT,"Endocrine, nutritional and metabolic disease complicating pregnancy, childbirth and puerperium",10.0,9.0,,1

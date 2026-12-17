@@ -1,0 +1,281 @@
+﻿concept_id,category,concept_name,standard_concept
+439390,LDEL,Perineal laceration during delivery,S
+434094,SA,Miscarriage with complication,S
+434413,SA,Incomplete miscarriage with complication,S
+194702,LDEL,Premature rupture of membranes,S
+195075,LDEL,Passage of meconium,S
+194694,SA,Failed attempted termination of pregnancy with complication,S
+73267,LDEL,Breech malpresentation successfully converted to cephalic presentation,S
+192678,SA,Miscarriage complicated by damage to pelvic organs and/or tissues,S
+439093,DELIV,Traumatic lesion during delivery,S
+440167,LDEL,Prolonged labor,S
+196759,LDEL,Primary uterine inertia with antenatal problem,S
+200153,ECT,Ovarian pregnancy,S
+434714,LDEL,Prolonged second stage of labor,S
+197043,LDEL,Cervical observation during pregnancy and labor,S
+435024,LDEL,Precipitate labor with antenatal problem,S
+440476,DELIV,Prolapse of cord,S
+437618,SA,Incomplete inevitable miscarriage complicated by genital tract and pelvic infection,S
+192972,LDEL,Prolonged rupture of membranes,S
+441910,SA,Complete miscarriage with damage to pelvic organs or tissues,S
+435318,SA,Complete miscarriage with genital tract or pelvic infection,S
+442440,LDEL,Obstructed labor caused by pelvic soft tissues with antenatal problem,S
+433542,LDEL,Precipitate labor,S
+76482,SA,Missed miscarriage,S
+437342,LDEL,Abnormality of forces of labor,S
+194100,LDEL,Obstructed labor due to fetal malposition,S
+437611,ECT,Ectopic pregnancy,S
+437622,LDEL,Failed mechanical induction,S
+441641,DELIV,Delivery normal,S
+442777,LDEL,Generalized infection during labor,S
+75605,SA,"Fetal death, affecting management of mother",S
+440793,DELIV,Deliveries by breech extraction,S
+439085,SA,Complete inevitable miscarriage complicated by delayed or excessive hemorrhage,S
+74698,LDEL,Breech presentation,S
+443695,SB,Fetal death from asphyxia AND/OR anoxia during labor,S
+435022,DELIV,Forceps delivery - delivered,S
+432682,SA,Complete miscarriage with delayed or excessive hemorrhage,S
+442338,SB,Fetal death from asphyxia AND/OR anoxia before onset of labor,S
+433260,DELIV,Mother delivered,S
+437920,SA,Miscarriage complicated by genital-pelvic infection,S
+438491,LDEL,Failed medical induction of labor,S
+192694,LDEL,Obstructed labor caused by pelvic soft tissues,S
+199076,ECT,Tubal pregnancy,S
+193831,LDEL,Obstructed labor due to fetal malposition with antenatal problem,S
+433270,DELIV,Cord entanglement without compression,S
+442069,DELIV,Vacuum extractor delivery - delivered,S
+193277,DELIV,Deliveries by cesarean,S
+432975,DELIV,Trauma to perineum and/or vulva during delivery,S
+193273,LDEL,Obstructed labor caused by bony pelvis with antenatal problem,S
+197938,LDEL,Uterine inertia,S
+441362,LDEL,Prolonged first stage of labor,S
+438211,SA,Incomplete inevitable miscarriage complicated by delayed or excessive hemorrhage,S
+192974,LDEL,Secondary uterine inertia,S
+443213,SB,Stillbirth,S
+2004526,SA,Aspiration curettage following delivery or abortion,S
+437620,LDEL,Prolonged second stage with antenatal problem,S
+434435,LDEL,Prolonged first stage with antenatal problem,S
+193827,LDEL,Obstructed labor,S
+440795,LDEL,Complication occurring during labor and delivery,S
+441348,SA,Miscarriage complicated by metabolic disorder,S
+432976,LDEL,Obstetrical complication of anesthesia AND/OR sedation,S
+436228,AB,Fetal death due to termination of pregnancy,S
+436767,DELIV,Breech extraction - delivered,S
+197625,LDEL,Third stage hemorrhage,S
+197051,LDEL,Obstructed labor caused by bony pelvis,S
+443435,LDEL,Primary uterine inertia,S
+434436,LDEL,Failed trial of labor,S
+197346,LDEL,Secondary uterine inertia with antenatal problem,S
+441361,DELIV,Delayed delivery after artificial rupture of membranes,S
+4060262,ULS,Antenatal ultrasound scan wanted,S
+4069969,DELIV,Manual removal of placenta from delivered uterus,S
+4032621,SA,Evacuation of retained product of conception,S
+4014454,SB,Single stillbirth,S
+4189561,SA,Therapeutic termination of pregnancy by aspiration curettage,S
+4015420,LDEL,Duration of first stage of labor,S
+4213387,LDEL,Breech extraction,S
+4299609,SA,Therapeutic termination of pregnancy procedure,S
+4152029,DELIV,Childbirth examination - normal,S
+4063160,DELIV,Normal delivery but ante- or post- natal conditions present,S
+4086797,AB,Requests pregnancy termination,S
+4092760,DELIV,Sex of baby at delivery,S
+4266683,DELIV,Mid forceps delivery,S
+4205240,DELIV,Spontaneous vertex delivery,S
+4060625,ULS,Dating/booking US scan,S
+4212941,AB,Aspiration curettage of uterus for termination of pregnancy,S
+4153287,SA,Removal of products of conception from fallopian tube,S
+2004789,DELIV,Cesarean section of other specified type,S
+4143115,ULS,Antenatal ultrasound scan for possible abnormality,S
+4152443,ULS,Antenatal scan unable to confirm pregnancy,S
+4152445,ULS,Antenatal ultrasound confirms intrauterine pregnancy,S
+4248954,DELIV,Amniotomy at delivery,S
+2004747,LDEL,Other surgical induction of labor,S
+4014451,DELIV,Home birth,S
+2004802,DELIV,Other cesarean section of unspecified type,S
+4014719,LDEL,Labor details,S
+4075182,DELIV,Elective cesarean section,S
+4088084,DELIV,Low forceps delivery,S
+4071603,SB,Fetal death due to prelabor anoxia,S
+4034145,DELIV,Complete breech delivery,S
+4060263,ULS,Antenatal ultrasound scan awaited,S
+4138740,SA,Dilation of cervix uteri and curettage of products of conception from uterus,S
+4061129,ULS,US obstetric scan requested,S
+4075176,LDEL,External version of breech,S
+4101844,DELIV,Twin birth,S
+4122728,LDEL,Duration of labor,S
+2004730,LDEL,Other vacuum extraction,S
+4015161,LDEL,Duration of third stage of labor,S
+4240605,AB,Termination of pregnancy,S
+4032756,LDEL,Induction of labor,S
+4074867,SA,Dilation of cervix uteri and curettage of uterus for removal of missed miscarriage,S
+4060623,ULS,US obstetric scan abnormal,S
+2721146,AB,"Induced abortion, 17 to 24 weeks",S
+4152444,ECT,Antenatal ultrasound confirms ectopic pregnancy,S
+4192676,DELIV,Born by cesarean section,S
+4061157,ULS,Antenatal ultrasound scan abnormal,S
+4078138,DELIV,Baby normal at birth,S
+4190767,AB,Referral for termination of pregnancy,S
+4060265,ULS,Antenatal ultrasound scan at 9-16 weeks,S
+4194423,SA,Post miscarriage counseling,S
+4189205,DELIV,Delivery by vacuum extraction,S
+4173513,LDEL,Neville-Barnes forceps delivery,S
+4014455,LB,Twins - one still and one live born,S
+4092289,LB,Livebirth,S
+4015143,LDEL,Spontaneous rupture of fetal membranes,S
+4150538,SA,Suction evacuation of retained products of conception,S
+4262136,SA,Blighted ovum,S
+4170151,SA,Evacuation of uterus,S
+4186424,NULS,Nuchal ultrasound scan,S
+2004751,LDEL,Failed forceps,S
+4014292,DELIV,Place of birth,S
+4073422,DELIV,Spontaneous breech delivery,S
+4016064,DELIV,Birth details not known,S
+4028644,SA,Biochemical pregnancy,S
+4073432,LDEL,Surgical induction of labor,S
+4038495,DELIV,Delivery finding,S
+4014720,DELIV,Normal birth,S
+4060626,ULS,Ultrasound scan for fetal viability,S
+4273560,LDEL,Premature labor,S
+4015162,SB,Twins - both stillborn,S
+2004765,DELIV,Other manually assisted delivery,S
+4152021,ULS,Ultrasound scan - obstetric,S
+4309425,DELIV,Dilation and curettage of uterus after delivery,S
+4145316,LDEL,Vaginal show,S
+4071629,DELIV,Cephalic vaginal delivery with abnormal presentation of head at delivery without instrument,S
+4082672,ULS,Ultrasound scan for fetal growth,S
+4150653,ULS,Fetal anatomy study,S
+4014453,LDEL,Duration of second stage of labor,S
+4060622,ULS,US obstetric scan normal,S
+4071638,SA,Instrumental removal of products of conception from delivered uterus,S
+4114637,DELIV,Forceps delivery,S
+4311671,DELIV,Episiotomy,S
+4061131,ULS,Antenatal ultrasound result received,S
+4075168,DELIV,Assisted breech delivery,S
+4061534,ULS,Antenatal ultrasound scan at 17-22 weeks,S
+4145318,DELIV,Outcome of delivery,S
+4060624,ULS,Ultrasound scan for fetal presentation,S
+4071632,DELIV,Water birth delivery,S
+4146772,SA,Inevitable miscarriage complete,S
+4163851,LB,Multiple birth,S
+4063163,DELIV,"Multiple delivery, all by cesarean section",S
+4014452,DELIV,GP unit birth,S
+4059697,ULS,US scan - fetal maturity,S
+4079844,SB,Fetal death,S
+4061457,DELIV,Delivery by elective cesarean section,S
+4075159,LDEL,Induction and delivery procedures,S
+4067106,SA,Miscarriage,S
+4061130,ULS,US scan - fetal cephalometry,S
+4015701,DELIV,Cesarean section,S
+4146773,SA,Inevitable miscarriage incomplete,S
+4071507,DELIV,Normal delivery procedure,S
+2004724,LDEL,Other partial breech extraction,S
+4309364,LDEL,Spontaneous onset of labor,S
+2004726,LDEL,Other total breech extraction,S
+4261479,SA,Carneous mole,S
+4082534,ULS,Ultrasonography for antepartum monitoring of fetus,S
+4065745,LDEL,Exhaustion during labor,S
+2004746,LDEL,Other artificial rupture of membranes,S
+4014295,LB,Single live birth,S
+4082412,AB,Hysterotomy and termination of pregnancy,S
+4141415,ULS,Antenatal ultrasound scan at 22-40 weeks,S
+4055924,LDEL,Entire placenta,S
+4128030,LDEL,Delivery procedure,S
+40760193,DELIV,Labor and delivery process Narrative,S
+3002574,LDEL,Fasting glucose [Presence] in Urine by Test strip,S
+4075161,DELIV,Elective lower segment cesarean section,S
+4297250,AB,Termination of pregnancy,S
+4150401,AB,Reason for termination of pregnancy,S
+4061803,ULS,Antenatal ultrasound scan 4-8 weeks,S
+4014296,LB,Twins - both live born,S
+40483581,ECT,Combined tubal and intrauterine pregnancy,S
+4014291,DELIV,Birth detail,S
+4062557,LDEL,False labor,S
+4170121,SA,Retained products after miscarriage,S
+4244408,SA,Inevitable miscarriage,S
+4167089,DELIV,Emergency cesarean section,S
+4074297,SA,Dilation of cervix uteri and vacuum aspiration of products of conception from uterus,S
+4129846,SB,Antepartum fetal death,S
+4264738,DELIV,Separation of symphysis pubis during delivery,S
+4232028,DELIV,Delivery by Kielland rotation,S
+4061802,ULS,Antenatal ultrasound scan status,S
+4015277,DELIV,Birth head circumference,S
+4066112,DELIV,Delivery by emergency cesarean section,S
+4075187,DELIV,Forceps cephalic delivery,S
+4060264,ULS,Antenatal ultrasound scan normal and appropriate for dates,S
+40767416,SB,"Was your pregnancy a live birth, stillbirth, miscarriage, abortion, or ectopic pregnancy [PhenX]",S
+40767416,SB,"Was your pregnancy a live birth, stillbirth, miscarriage, abortion, or ectopic pregnancy [PhenX]",S
+40767416,LB,"Was your pregnancy a live birth, stillbirth, miscarriage, abortion, or ectopic pregnancy [PhenX]",S
+40767416,DELIV,"Was your pregnancy a live birth, stillbirth, miscarriage, abortion, or ectopic pregnancy [PhenX]",S
+40767416,LB,"Was your pregnancy a live birth, stillbirth, miscarriage, abortion, or ectopic pregnancy [PhenX]",S
+40767416,SA,"Was your pregnancy a live birth, stillbirth, miscarriage, abortion, or ectopic pregnancy [PhenX]",S
+4014738,DELIV,Child examination - birth,S
+4109462,LDEL,Forceps delivery failed,S
+4143214,LDEL,Maternal pyrexia in labor,S
+4248955,LDEL,Induction of labor by artificial rupture of membranes,S
+4128031,DELIV,Instrumental delivery,S
+4223536,LDEL,Classical cesarean section,S
+4075735,LDEL,Low forceps delivery with episiotomy,S
+4115153,AB,Medical termination of pregnancy,S
+4324549,LDEL,Forceps delivery with rotation of fetal head,S
+4088084,LDEL,Low forceps delivery,S
+37312440,DELIV,Lower uterine segment cesarean section,S
+4178626,LDEL,Disorder of umbilical cord,S
+4096145,LDEL,Delivery by vacuum extraction with episiotomy,S
+40318618,SA,Complete miscarriage,S
+35625971,DELIV,Vomiting during third trimester of pregnancy,S
+4150970,LDEL,Medical induction of labor,S
+40318618,SA,Complete miscarriage,S
+193277,DELIV,Deliveries by cesarean,S
+4170121,SA,Retained products after miscarriage,S
+4062558,LDEL,False labor at or after 37 completed weeks of gestation,S
+4301344,LDEL,External obstetrical version,S
+43530921,SA,Induced termination of pregnancy complicated by endometritis,S
+443245,DELIV,Vulval and perineal hematoma during delivery,S
+37018340,SA,Induced termination of pregnancy,S
+40318618,SA,Complete miscarriage,S
+4207654,ULS,Diagnostic ultrasound of gravid uterus,S
+1340204,DELIV,History of event,S
+433260,DELIV,Mother delivered,S
+440795,LDEL,Complication occurring during labor and delivery,S
+200792,DELIV,Retained placenta with no hemorrhage with postnatal problem,S
+4311671,LDEL,Episiotomy,S
+4212941,AB,Aspiration curettage of uterus for termination of pregnancy,S
+40318617,SA,Incomplete miscarriage,S
+40539858,SA,Pregnancy with abortive outcome,S
+43531709,SA,Retained products of conception following induced termination of pregnancy,S
+40318617,SA,Incomplete miscarriage,S
+4141265,LDEL,Internal and combined version with extraction,S
+37018340,AB,Induced termination of pregnancy,S
+37206227,SA,Secondary hemorrhage due to and following induced termination of pregnancy,S
+43530946,SA,Termination of pregnancy without complication,S
+434094,SA,Miscarriage with complication,S
+37018340,AB,Induced termination of pregnancy,S
+37163810,SA,Incomplete induced termination of pregnancy complicated by delayed or excessive hemorrhage,S
+37018340,SA,Induced termination of pregnancy,S
+4170457,SA,Miscarriage with heavy bleeding,S
+4132433,LDEL,Internal and combined version without extraction,S
+4079844,SA,Fetal death,S
+4067106,SA,Miscarriage,S
+43530910,SA,Induced termination of pregnancy complicated by genital-pelvic infection,S
+37312440,DELIV,Lower uterine segment cesarean section,S
+4086393,LDEL,Premature delivery,S
+45757211,DELIV,Congenital anomaly of vulva in mother complicating pregnancy,S
+4168396,AB,Dilation of cervix uteri and curettage for termination of pregnancy,S
+43530908,SA,Induced termination of pregnancy complicated by damage to pelvic organs and/or tissues,S
+40539858,SA,Pregnancy with abortive outcome,S
+4093774,LDEL,Mid forceps delivery with episiotomy,S
+43530908,SA,Induced termination of pregnancy complicated by damage to pelvic organs and/or tissues,S
+40539858,SA,Pregnancy with abortive outcome,S
+37018340,SA,Induced termination of pregnancy,S
+43530910,SA,Induced termination of pregnancy complicated by genital-pelvic infection,S
+4067106,SA,Miscarriage,S
+43531711,SA,Induced termination of pregnancy complicated by shock,S
+36685904,ULS,Antenatal ultrasound scan offered,S
+443213,SB,Stillbirth,S
+4147943,LDEL,Incomplete placenta at delivery,S
+45768717,SA,Incomplete induced termination of pregnancy,S
+4168396,AB,Dilation of cervix uteri and curettage for termination of pregnancy,S
+4216316,DELIV,Birth,S
+43530912,SA,Induced termination of pregnancy complicated by renal failure,S
+45768717,SA,Incomplete induced termination of pregnancy,S
+4121586,LDEL,Induce labor - IV injection,S

@@ -1,0 +1,14 @@
+﻿concept_id,concept_name,count,proportion
+3009744,MCHC [Mass/volume] by Automated count,1110,0.6646706586826348
+3012030,MCH [Entitic mass] by Automated count,1108,0.6634730538922156
+3001079,Blood group antibody screen [Presence] in Serum or Plasma,1082,0.6479041916167665
+3020416,Erythrocytes [#/volume] in Blood by Automated count,1111,0.6652694610778443
+3023599,MCV [Entitic volume] by Automated count,1111,0.6652694610778443
+3023314,Hematocrit [Volume Fraction] of Blood by Automated count,1109,0.6640718562874252
+3043111,Platelet mean volume [Entitic volume] in Blood by Automated count,1108,0.6634730538922156
+3000963,Hemoglobin [Mass/volume] in Blood,1111,0.6652694610778443
+3000905,Leukocytes [#/volume] in Blood by Automated count,1109,0.6640718562874252
+3015182,Erythrocyte distribution width [Entitic volume] by Automated count,1111,0.6652694610778443
+3044630,ABO and Rh group panel - Blood,1082,0.6479041916167665
+444094,Finding related to pregnancy,1601,0.9586826347305389
+3024929,Platelets [#/volume] in Blood by Automated count,1106,0.6622754491017964

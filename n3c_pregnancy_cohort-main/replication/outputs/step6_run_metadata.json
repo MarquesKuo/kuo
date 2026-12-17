@@ -1,0 +1,49 @@
+{
+  "executed_utc": "2026-12-11T16:30:20.375975+00:00",
+  "original_step6_script": "6_Merge_pregnancy_episodes.py",
+  "inputs": [
+    "step3_HIP_episodes.csv",
+    "step5_PPS_episodes.csv",
+    "step5_PPS_episode_concepts.csv",
+    "HIP_concepts.xlsx"
+  ],
+  "original_functions": [
+    "filter_to_any_outcome",
+    "outcomes_per_episode",
+    "add_outcomes",
+    "final_merged_episodes",
+    "final_merged_episodes_no_duplicates",
+    "final_merged_episode_detailed"
+  ],
+  "HIP_rows_input": 788,
+  "PPS_rows_input": 2074,
+  "PPS_evidence_rows_input": 5263,
+  "merged_episode_rows": 2105,
+  "flags": [
+    {
+      "HIP_flag": 0,
+      "PPS_flag": 1,
+      "count": 1317
+    },
+    {
+      "HIP_flag": 1,
+      "PPS_flag": 0,
+      "count": 31
+    },
+    {
+      "HIP_flag": 1,
+      "PPS_flag": 1,
+      "count": 757
+    }
+  ],
+  "compatibility_patches": [
+    "Spark4 add_months INT cast (truncation toward zero)",
+    "Pandas3 Series.apply signature",
+    "numeric condition_concept_id match",
+    "Spark4 safe get(array, 0) for six optional outcome categories"
+  ],
+  "proxy_data_partner_id": "mhf_SINGLE_SITE_PROXY (NOT real site ID)",
+  "database_read_only": true,
+  "original_files_modified": false,
+  "patient_level_export": "step6_merged_episodes.csv"
+}

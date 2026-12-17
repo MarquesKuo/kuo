@@ -1,0 +1,22 @@
+{
+  "executed_utc": "2026-12-11T16:15:19.527343+00:00",
+  "original_step5_script": "5_Define_pregnancy_episodes_with_PPS_algorithm.py",
+  "concept_input": "PPS_concepts.xlsx",
+  "concept_input_source": "ORIGINAL CURATED PPS LIST, not Step 4 curation candidates",
+  "reference_concept_ids": 74,
+  "visit_occurrence_available": true,
+  "four_domain_sensitivity_mode": false,
+  "original_date_window": "(2018-01-01, 2022-04-07]",
+  "matched_concept_event_rows": 5300,
+  "matched_people": 2059,
+  "PPS_concept_evidence_rows": 5263,
+  "PPS_episode_rows": 2074,
+  "source_files_modified": false,
+  "source_compatibility_patch": "In-memory dict/Row field access for collect_list(struct) after toPandas (PySpark 4 / pandas 3)",
+  "database_read_only": true,
+  "patient_level_exports": [
+    "step5_PPS_episodes.csv",
+    "step5_PPS_episode_concepts.csv"
+  ],
+  "note": "PPS event conceptMonth is array data represented as a CSV string; reconstruct arrays when loading for Step 6."
+}

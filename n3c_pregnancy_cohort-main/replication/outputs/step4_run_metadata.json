@@ -1,0 +1,18 @@
+{
+  "executed_utc": "2026-12-11T16:05:59.321549+00:00",
+  "source": "4_Identify_gestational_timing_specific_concepts_for_PPS.py",
+  "reference_concepts": "Highly_specific_concepts.xlsx",
+  "step2_local_highly_specific_output_used": false,
+  "step3_input": "step3_HIP_episodes.csv",
+  "reference_concept_ids": 1417,
+  "timing_outcome_rows": 46,
+  "curation_concept_rows": 28,
+  "drug_concept_match_alias": true,
+  "upstream_in_memory_fixes": [
+    "main syntax colon",
+    "non-LB empty full-term date fallback"
+  ],
+  "db_read_only": true,
+  "patient_event_export": false,
+  "note": "Step 4 candidate concepts for curation; not automatically the curated PPS_concepts.xlsx"
+}
