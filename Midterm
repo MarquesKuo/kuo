@@ -1,99 +1,36 @@
-import pandas as pd
-import runpy
 from pyspark.sql import functions as F
-from pyspark.sql.types import (
-    StructType, StructField, LongType, StringType
-)
 
-# 1. Files in Databricks Workspace
-project_dir = (
-    "/Workspace/Users/mfang16@jh.edu/"
-    "n3c_pregnancy_cohort-main"
-)
+print("===== STEP 1 QUALITY CHECK =====")
 
-excel_path = f"{project_dir}/Matcho_concepts.xlsx"
-algorithm_path = (
-    f"{project_dir}/"
-    "1_Map_external_concepts_to_standard_OMOP_concepts.py"
-)
-
-# 2. Load original author's functions (without running main)
-original = runpy.run_path(
-    algorithm_path,
-    run_name="hipps_step1"
-)
-
-# 3. Read original concept Excel
-excel = pd.read_excel(excel_path)
-
-excel["concept_id"] = pd.to_numeric(
-    excel["concept_id"],
-    errors="coerce"
-)
-
-excel = excel.dropna(subset=["concept_id"]).copy()
-excel["concept_id"] = excel["concept_id"].astype("int64")
-
-matcho_schema = StructType([
-    StructField("concept_id", LongType(), True),
-    StructField("category", StringType(), True)
-])
-
-matcho = spark.createDataFrame(
-    [
-        (int(r.concept_id), str(r.category))
-        for r in excel[["concept_id", "category"]].itertuples(index=False)
-    ],
-    schema=matcho_schema
-)
-
-# 4. Read REACH vocabulary (read-only)
-concept = spark.table("deid.omop.concept")
-concept_relationship = spark.table(
-    "deid.omop.concept_relationship"
-)
-
-# 5. Execute ORIGINAL HIPPS Step 1 functions
-matched = original["concepts_in_enclave"](
-    matcho, concept
-)
-
-non_standard = original["filter_non_standard"](
-    matched
-)
-
-standard = original["filter_standard"](
-    matched
-)
-
-mapped = original["map_to_standard"](
-    non_standard, concept_relationship
-)
-
-mapped_standard = original["get_standard_columns"](
-    mapped, concept
-)
-
-step1_result = original["combine_tables"](
-    mapped_standard, standard
-)
-
-# 6. Deduplicate exact rows
-step1_unique = step1_result.distinct()
-
-# 7. Print aggregate results only
-print("===== REACH HIPPS STEP 1 =====")
-print("Input Excel rows:", len(excel))
-print("Input unique concept IDs:", excel["concept_id"].nunique())
-print("Matched vocabulary rows:", matched.count())
-print("Non-standard rows:", non_standard.count())
-print("Standard rows:", standard.count())
-print("Mapped relationship rows:", mapped.count())
-print("Final output rows:", step1_result.count())
-print("Distinct output rows:", step1_unique.count())
+# 1. Check missing concept IDs
 print(
-    "Unique final concept IDs:",
-    step1_unique.select("concept_id").distinct().count()
+    "Null concept IDs:",
+    step1_unique.filter(
+        F.col("concept_id").isNull()
+    ).count()
 )
 
-print("STEP 1 COMPLETE")
+# 2. Check concept IDs against REACH vocabulary
+final_ids = step1_unique.select(
+    "concept_id"
+).distinct()
+
+vocab_check = (
+    final_ids
+    .join(
+        spark.table("deid.omop.concept")
+        .select("concept_id", "standard_concept"),
+        "concept_id",
+        "left"
+    )
+)
+
+vocab_check.groupBy(
+    "standard_concept"
+).count().show()
+
+# 3. Check expected unique count
+print(
+    "Unique output concepts:",
+    final_ids.count()
+)
