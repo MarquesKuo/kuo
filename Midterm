@@ -1,36 +1,132 @@
+import runpy
 from pyspark.sql import functions as F
 
-print("===== STEP 1 QUALITY CHECK =====")
-
-# 1. Check missing concept IDs
-print(
-    "Null concept IDs:",
-    step1_unique.filter(
-        F.col("concept_id").isNull()
-    ).count()
+PROJECT_DIR = (
+    "/Workspace/Users/mfang16@jh.edu/"
+    "n3c_pregnancy_cohort-main"
 )
 
-# 2. Check concept IDs against REACH vocabulary
-final_ids = step1_unique.select(
-    "concept_id"
-).distinct()
+STEP2_SCRIPT = (
+    f"{PROJECT_DIR}/"
+    "2_Get_concept_prevalence_and_specificity_in_preg_women.py"
+)
 
-vocab_check = (
-    final_ids
+# Load author's original functions.
+# Do not run the original main() function.
+step2_original = runpy.run_path(
+    STEP2_SCRIPT,
+    run_name="hipps_step2"
+)
+
+# Load saved Step 1 result.
+step1_unique = spark.table(
+    "reach_users.mfang16.hipps_step1_unique"
+)
+
+matcho_concepts = (
+    step1_unique
+    .select(F.col("concept_id").cast("long"))
+    .where(F.col("concept_id").isNotNull())
+    .distinct()
+)
+
+print("Step 1 concepts ready.")
+
+# Vocabulary lookup
+concept_lookup = spark.table("deid.omop.concept").select(
+    "concept_id", "concept_name"
+)
+
+def read_domain(table, concept_id_col, date_col):
+    """Read only the columns needed by original Step 2."""
+    df = spark.table(f"deid.omop.{table}")
+
+    lookup = concept_lookup.select(
+        F.col("concept_id").alias(concept_id_col),
+        F.col("concept_name").alias(
+            concept_id_col.replace(
+                "_concept_id", "_concept_name"
+            )
+        )
+    )
+
+    return (
+        df.select(
+            "person_id",
+            concept_id_col,
+            date_col
+        )
+        .join(lookup, concept_id_col, "left")
+    )
+
+# Person metadata
+person = (
+    spark.table("deid.omop.person")
+    .select(
+        "person_id",
+        "gender_concept_id",
+        "year_of_birth",
+        "month_of_birth",
+        "day_of_birth"
+    )
     .join(
-        spark.table("deid.omop.concept")
-        .select("concept_id", "standard_concept"),
-        "concept_id",
+        concept_lookup.select(
+            F.col("concept_id").alias("gender_concept_id"),
+            F.upper("concept_name").alias(
+                "gender_concept_name"
+            )
+        ),
+        "gender_concept_id",
         "left"
     )
 )
 
-vocab_check.groupBy(
-    "standard_concept"
-).count().show()
-
-# 3. Check expected unique count
-print(
-    "Unique output concepts:",
-    final_ids.count()
+# Five OMOP clinical domains
+condition_occurrence = read_domain(
+    "condition_occurrence",
+    "condition_concept_id",
+    "condition_start_date"
 )
+
+procedure_occurrence = read_domain(
+    "procedure_occurrence",
+    "procedure_concept_id",
+    "procedure_date"
+)
+
+measurement = read_domain(
+    "measurement",
+    "measurement_concept_id",
+    "measurement_date"
+)
+
+observation = read_domain(
+    "observation",
+    "observation_concept_id",
+    "observation_date"
+)
+
+drug_exposure = read_domain(
+    "drug_exposure",
+    "drug_concept_id",
+    "drug_exposure_start_date"
+)
+
+# Necessary compatibility fix:
+# Original Step 2 matches concept_id against drug_exposure_id
+# instead of drug_concept_id.
+drug_for_match = (
+    drug_exposure
+    .withColumn(
+        "drug_exposure_id",
+        F.col("drug_concept_id")
+    )
+)
+
+print("===== REACH HIPPS STEP 2 INPUTS READY =====")
+print("Saved Step 1 concepts:", matcho_concepts.count())
+print("Original functions loaded:", len([
+    k for k, v in step2_original.items()
+    if callable(v) and not k.startswith("_")
+]))
+print("REACH clinical DataFrames prepared.")
