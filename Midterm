@@ -8,31 +8,41 @@ required_tables = [
     "visit_occurrence",
     "concept",
     "concept_relationship",
-    "concept_ancestor"
+    "concept_ancestor",
+    "observation_period"
 ]
 
-schemas = [
-    row.databaseName
-    for row in spark.sql("SHOW SCHEMAS IN deid").collect()
-]
+tables = spark.sql("SHOW TABLES IN deid.omop")
 
-found = []
+existing = {
+    row.tableName.lower()
+    for row in tables.collect()
+}
 
-for schema in schemas:
-    try:
-        tables = spark.sql(
-            f"SHOW TABLES IN `deid`.`{schema.replace('`', '``')}`"
-        ).collect()
+for table in required_tables:
+    status = "✅ FOUND" if table in existing else "❌ MISSING"
+    print(f"{table:25s} {status}")
 
-        for t in tables:
-            if t.tableName.lower() in required_tables:
-                found.append({
-                    "schema": schema,
-                    "table": t.tableName
-                })
-    except Exception as e:
-        print(f"Cannot inspect {schema}: {type(e).__name__}")
 
-display(spark.createDataFrame(found)) if found else print(
-    "No matching OMOP table names found."
-)
+
+
+for table in [
+    "person",
+    "condition_occurrence",
+    "procedure_occurrence",
+    "measurement",
+    "observation",
+    "visit_occurrence",
+    "concept"
+]:
+    if table in existing:
+        print(f"\n===== {table} =====")
+        spark.table(f"deid.omop.{table}").printSchema()
+
+
+
+
+person = spark.table("deid.omop.person")
+
+print("Person table loaded successfully")
+print("Columns:", len(person.columns))
