@@ -1,25 +1,506 @@
-OUTPUT_SCHEMA = "reach_users.mfang16"
+import runpy
+import pandas as pd
+from pyspark.sql import functions as F
+from pyspark.sql.types import (
+    StructType, StructField, LongType,
+    IntegerType, StringType
+)
 
-outputs = {
-    "hipps_step2_frequent": frequent,
-    "hipps_step2_combined": combined,
-    "hipps_step2_highly_specific": specific
-}
+# ============================================================
+# REACH HIPPS STEP 3
+# Original HIP algorithm + resumable Delta checkpoints
+# ============================================================
 
-for name, frame in outputs.items():
-    table_name = f"{OUTPUT_SCHEMA}.{name}"
+PROJECT = (
+    "/Workspace/Users/mfang16@jh.edu/"
+    "n3c_pregnancy_cohort-main"
+)
 
-    if spark.catalog.tableExists(table_name):
-        print("Already exists; skipped:", table_name)
-        continue
+OUTPUT = "reach_users.mfang16"
+SOURCE = "deid.omop"
 
+# Preserve original research window
+START_DATE = "2018-01-01"
+END_DATE = "2022-04-07"
+
+# Important assumption:
+# Use only if REACH person_id is unique across data sources
+# and a single source identifier is appropriate.
+PARTNER_PROXY = "REACH_SINGLE_SOURCE_PROXY"
+
+
+# ============================================================
+# 1. Save once, then reload to cut Spark lineage
+# ============================================================
+
+def save_once(df, name):
+    table = f"{OUTPUT}.{name}"
+
+    if spark.catalog.tableExists(table):
+        print(f"[REUSE] {table}", flush=True)
+    else:
+        print(f"[COMPUTE + SAVE] {table}", flush=True)
+
+        (
+            df.write
+            .format("delta")
+            .mode("error")
+            .saveAsTable(table)
+        )
+
+        print(f"[SAVED] {table}", flush=True)
+
+    return spark.table(table)
+
+
+def stage(name, build_function):
+    """
+    Resume from saved Delta table if it already exists.
+    Otherwise build once, save, and reload.
+    """
+    table = f"{OUTPUT}.{name}"
+
+    if spark.catalog.tableExists(table):
+        print(f"[SKIP] Already completed: {name}", flush=True)
+        return spark.table(table)
+
+    return save_once(build_function(), name)
+
+
+# ============================================================
+# 2. Load ORIGINAL author's functions
+# ============================================================
+
+script_path = (
+    f"{PROJECT}/"
+    "3_Define_pregnancy_episodes_with_HIP_algorithm.py"
+)
+
+hip = runpy.run_path(
+    script_path,
+    run_name="hipps_reach_step3"
+)
+
+print("Original HIP functions loaded.", flush=True)
+
+
+# ============================================================
+# 3. Read Excel files with explicit Spark types
+# ============================================================
+
+hip_excel = pd.read_excel(f"{PROJECT}/HIP_concepts.xlsx")
+
+hip_rows = [
     (
-        frame.write
-        .format("delta")
-        .mode("error")
-        .saveAsTable(table_name)
+        int(r.concept_id),
+        str(r.concept_name),
+        str(r.category),
+        None if pd.isna(r.gest_value)
+        else int(r.gest_value)
+    )
+    for r in hip_excel.itertuples(index=False)
+]
+
+hip_schema = StructType([
+    StructField("concept_id", LongType(), False),
+    StructField("concept_name", StringType(), True),
+    StructField("category", StringType(), True),
+    StructField("gest_value", IntegerType(), True)
+])
+
+hip_concepts = spark.createDataFrame(
+    hip_rows,
+    schema=hip_schema
+)
+
+limits_pdf = pd.read_excel(
+    f"{PROJECT}/Matcho_outcome_limits.xlsx"
+)
+
+limits_schema = StructType([
+    StructField("first_preg_category", StringType(), True),
+    StructField("outcome_preg_category", StringType(), True),
+    StructField("min_days", IntegerType(), True)
+])
+
+outcome_limits = spark.createDataFrame(
+    [
+        (
+            str(r.first_preg_category),
+            str(r.outcome_preg_category),
+            int(r.min_days)
+        )
+        for r in limits_pdf.itertuples(index=False)
+    ],
+    schema=limits_schema
+)
+
+terms_pdf = pd.read_excel(
+    f"{PROJECT}/Matcho_term_durations.xlsx"
+)
+
+terms_schema = StructType([
+    StructField("category", StringType(), True),
+    StructField("max_term", IntegerType(), True),
+    StructField("min_term", IntegerType(), True),
+    StructField("retry", IntegerType(), True)
+])
+
+term_durations = spark.createDataFrame(
+    [
+        (
+            str(r.category),
+            int(r.max_term),
+            int(r.min_term),
+            int(r.retry)
+        )
+        for r in terms_pdf.itertuples(index=False)
+    ],
+    schema=terms_schema
+)
+
+print("Excel inputs loaded.")
+print("HIP reference rows:", len(hip_excel))
+
+
+# ============================================================
+# 4. REACH OMOP input adapter
+# ============================================================
+
+concept_lookup = spark.table(
+    f"{SOURCE}.concept"
+).select("concept_id", "concept_name")
+
+
+def clinical_input(table, concept_col, date_col):
+    base = (
+        spark.table(f"{SOURCE}.{table}")
+        .where(
+            (F.col(date_col) > F.lit(START_DATE)) &
+            (F.col(date_col) <= F.lit(END_DATE))
+        )
     )
 
-    print("Saved:", table_name)
+    name_col = concept_col.replace(
+        "_concept_id", "_concept_name"
+    )
 
-print("Step 2 outputs saved.")
+    lookup = concept_lookup.select(
+        F.col("concept_id").alias(concept_col),
+        F.col("concept_name").alias(name_col)
+    )
+
+    # Source adapter only: does not modify REACH tables
+    if "data_partner_id" not in base.columns:
+        base = base.withColumn(
+            "data_partner_id",
+            F.lit(PARTNER_PROXY)
+        )
+
+    return base.join(
+        lookup,
+        concept_col,
+        "left"
+    )
+
+
+person_raw = spark.table(f"{SOURCE}.person")
+
+person = (
+    person_raw
+    .join(
+        concept_lookup.select(
+            F.col("concept_id").alias("gender_concept_id"),
+            F.upper("concept_name").alias(
+                "gender_concept_name"
+            )
+        ),
+        "gender_concept_id",
+        "left"
+    )
+    .join(
+        concept_lookup.select(
+            F.col("concept_id").alias("race_concept_id"),
+            F.col("concept_name").alias(
+                "race_concept_name"
+            )
+        ),
+        "race_concept_id",
+        "left"
+    )
+    .join(
+        concept_lookup.select(
+            F.col("concept_id").alias("ethnicity_concept_id"),
+            F.col("concept_name").alias(
+                "ethnicity_concept_name"
+            )
+        ),
+        "ethnicity_concept_id",
+        "left"
+    )
+    .select(
+        "person_id",
+        "year_of_birth",
+        "gender_concept_name",
+        "race_concept_name",
+        "ethnicity_concept_name"
+    )
+)
+
+measurement = clinical_input(
+    "measurement",
+    "measurement_concept_id",
+    "measurement_date"
+).select(
+    "person_id", "measurement_concept_id",
+    "measurement_concept_name",
+    "measurement_date", "value_as_number",
+    "data_partner_id"
+)
+
+observation = clinical_input(
+    "observation",
+    "observation_concept_id",
+    "observation_date"
+).select(
+    "person_id", "observation_concept_id",
+    "observation_concept_name",
+    "observation_date", "value_as_number",
+    "data_partner_id"
+)
+
+procedure = clinical_input(
+    "procedure_occurrence",
+    "procedure_concept_id",
+    "procedure_date"
+).select(
+    "person_id", "procedure_concept_id",
+    "procedure_concept_name",
+    "procedure_date", "data_partner_id"
+)
+
+condition = clinical_input(
+    "condition_occurrence",
+    "condition_concept_id",
+    "condition_start_date"
+).select(
+    "person_id", "condition_concept_id",
+    "condition_concept_name",
+    "condition_start_date", "data_partner_id"
+)
+
+print("REACH Step 3 input DataFrames ready.", flush=True)
+
+
+# ============================================================
+# 5. Initial pregnant cohort — SAVE IMMEDIATELY
+# ============================================================
+
+initial = stage(
+    "hipps_step3_initial",
+    lambda: hip["initial_pregnant_cohort"](
+        procedure,
+        measurement,
+        observation,
+        condition,
+        hip_concepts,
+        person
+    )
+)
+
+
+# ============================================================
+# 6. Outcome-specific pregnancy events
+# ============================================================
+
+def build_sb():
+    visits = hip["stillbirth_visits"](initial)
+    temp = hip["stillbirth_temp"](visits)
+    return hip["final_stillbirth_visits"](
+        temp, visits, outcome_limits
+    )
+
+
+def build_lb():
+    visits = hip["livebirth_visits"](initial)
+    temp = hip["livebirth_temp"](visits)
+    return hip["final_livebirth_visits"](
+        temp, visits, outcome_limits
+    )
+
+
+def build_ect():
+    visits = hip["ectopic_visits"](initial)
+    temp = hip["ectopic_temp"](visits)
+    return hip["final_ectopic_visits"](
+        temp, visits, outcome_limits
+    )
+
+
+def build_deliv():
+    visits = hip["delivery_visits"](initial)
+    temp = hip["delivery_temp"](visits)
+    return hip["final_delivery_visits"](
+        temp, visits, outcome_limits
+    )
+
+
+def build_ab():
+    visits = hip["abortion_visits"](initial)
+    temp = hip["abortion_temp"](visits)
+    return hip["final_abortion_visits"](
+        temp, visits, outcome_limits
+    )
+
+
+sb = stage("hipps_step3_sb", build_sb)
+lb = stage("hipps_step3_lb", build_lb)
+ect = stage("hipps_step3_ect", build_ect)
+deliv = stage("hipps_step3_deliv", build_deliv)
+ab = stage("hipps_step3_ab", build_ab)
+
+
+# ============================================================
+# 7. Gestational timing evidence
+# ============================================================
+
+def build_gest_ranges():
+    visits = hip["gestation_visits"](initial)
+    episodes = hip["gestation_episodes"](visits)
+    result = hip["get_min_max_gestation"](episodes)
+
+    # Spark 4 date arithmetic compatibility
+    for col in ("min_gest_week", "max_gest_week"):
+        result = result.withColumn(
+            col, F.col(col).cast("int")
+        )
+
+    return result
+
+
+gest_ranges = stage(
+    "hipps_step3_gest_ranges",
+    build_gest_ranges
+)
+
+
+# ============================================================
+# 8. Combine outcomes in ORIGINAL function order
+# ============================================================
+
+added_sb = stage(
+    "hipps_step3_merge_sb_lb",
+    lambda: hip["add_stillbirth"](
+        sb, lb, outcome_limits
+    )
+)
+
+added_ect = stage(
+    "hipps_step3_merge_ect",
+    lambda: hip["add_ectopic"](
+        added_sb, outcome_limits, ect
+    )
+)
+
+added_ab = stage(
+    "hipps_step3_merge_ab",
+    lambda: hip["add_abortion"](
+        added_ect, outcome_limits, ab
+    )
+)
+
+added_delivery = stage(
+    "hipps_step3_merge_delivery",
+    lambda: hip["add_delivery"](
+        added_ab, outcome_limits, deliv
+    )
+)
+
+calculated_start = stage(
+    "hipps_step3_calculated_start",
+    lambda: hip["calculate_start"](
+        added_delivery,
+        term_durations
+    )
+)
+
+
+# ============================================================
+# 9. Add gestation evidence and clean episodes
+# ============================================================
+
+added_gest = stage(
+    "hipps_step3_added_gestation",
+    lambda: hip["add_gestation"](
+        calculated_start,
+        gest_ranges
+    )
+)
+
+cleaned = stage(
+    "hipps_step3_clean",
+    lambda: hip["clean_episodes"](added_gest)
+)
+
+nonoverlap = stage(
+    "hipps_step3_nonoverlap",
+    lambda: hip["remove_overlaps"](cleaned)
+)
+
+final_eps = stage(
+    "hipps_step3_final_base",
+    lambda: hip["final_episodes"](nonoverlap)
+)
+
+
+# ============================================================
+# 10. Final HIP episodes — save patient-level output securely
+# ============================================================
+
+def build_final():
+    gest_visits = hip["gestation_visits"](initial)
+
+    return hip["final_episodes_with_length"](
+        final_eps,
+        gest_visits
+    )
+
+
+hip_episodes = stage(
+    "hipps_step3_episodes",
+    build_final
+)
+
+
+# ============================================================
+# 11. Save aggregated summary
+# ============================================================
+
+hip_summary = stage(
+    "hipps_step3_summary",
+    lambda: hip_episodes.groupBy("category").agg(
+        F.count("*").alias("episode_rows"),
+        F.countDistinct("person_id").alias("persons")
+    )
+)
+
+print("\n===== REACH HIPPS STEP 3 COMPLETE =====", flush=True)
+
+print(
+    "Final episode rows:",
+    hip_episodes.count()
+)
+
+hip_summary.orderBy("category").show(
+    truncate=False
+)
+
+print(
+    "Patient-level result:",
+    f"{OUTPUT}.hipps_step3_episodes"
+)
+
+print(
+    "Aggregated summary:",
+    f"{OUTPUT}.hipps_step3_summary"
+)
