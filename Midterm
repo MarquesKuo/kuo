@@ -1,132 +1,65 @@
-import runpy
-from pyspark.sql import functions as F
-
-PROJECT_DIR = (
-    "/Workspace/Users/mfang16@jh.edu/"
-    "n3c_pregnancy_cohort-main"
+# 1. Identify persons with pregnancy-related concepts.
+pregnancy_ids = step2_original[
+    "filter_to_persons_with_concepts"
+](
+    procedure_occurrence,
+    measurement,
+    observation,
+    condition_occurrence,
+    drug_for_match,
+    matcho_concepts
 )
 
-STEP2_SCRIPT = (
-    f"{PROJECT_DIR}/"
-    "2_Get_concept_prevalence_and_specificity_in_preg_women.py"
+# 2. Join demographic information.
+pregnancy_persons = step2_original[
+    "persons_with_concepts"
+](
+    person,
+    pregnancy_ids
 )
 
-# Load author's original functions.
-# Do not run the original main() function.
-step2_original = runpy.run_path(
-    STEP2_SCRIPT,
-    run_name="hipps_step2"
-)
-
-# Load saved Step 1 result.
-step1_unique = spark.table(
-    "reach_users.mfang16.hipps_step1_unique"
-)
-
-matcho_concepts = (
-    step1_unique
-    .select(F.col("concept_id").cast("long"))
-    .where(F.col("concept_id").isNotNull())
-    .distinct()
-)
-
-print("Step 1 concepts ready.")
-
-# Vocabulary lookup
-concept_lookup = spark.table("deid.omop.concept").select(
-    "concept_id", "concept_name"
-)
-
-def read_domain(table, concept_id_col, date_col):
-    """Read only the columns needed by original Step 2."""
-    df = spark.table(f"deid.omop.{table}")
-
-    lookup = concept_lookup.select(
-        F.col("concept_id").alias(concept_id_col),
-        F.col("concept_name").alias(
-            concept_id_col.replace(
-                "_concept_id", "_concept_name"
-            )
-        )
-    )
-
-    return (
-        df.select(
-            "person_id",
-            concept_id_col,
-            date_col
-        )
-        .join(lookup, concept_id_col, "left")
-    )
-
-# Person metadata
-person = (
-    spark.table("deid.omop.person")
-    .select(
-        "person_id",
-        "gender_concept_id",
-        "year_of_birth",
-        "month_of_birth",
-        "day_of_birth"
-    )
-    .join(
-        concept_lookup.select(
-            F.col("concept_id").alias("gender_concept_id"),
-            F.upper("concept_name").alias(
-                "gender_concept_name"
-            )
-        ),
-        "gender_concept_id",
-        "left"
-    )
-)
-
-# Five OMOP clinical domains
-condition_occurrence = read_domain(
-    "condition_occurrence",
-    "condition_concept_id",
-    "condition_start_date"
-)
-
-procedure_occurrence = read_domain(
-    "procedure_occurrence",
-    "procedure_concept_id",
-    "procedure_date"
-)
-
-measurement = read_domain(
-    "measurement",
-    "measurement_concept_id",
-    "measurement_date"
-)
-
-observation = read_domain(
-    "observation",
-    "observation_concept_id",
-    "observation_date"
-)
-
-drug_exposure = read_domain(
-    "drug_exposure",
-    "drug_concept_id",
-    "drug_exposure_start_date"
-)
-
-# Necessary compatibility fix:
-# Original Step 2 matches concept_id against drug_exposure_id
-# instead of drug_concept_id.
-drug_for_match = (
+# 3. Collect their clinical concepts.
+cases_all = step2_original[
+    "get_all_concepts"
+](
+    pregnancy_persons,
+    observation,
+    measurement,
+    procedure_occurrence,
+    condition_occurrence,
     drug_exposure
-    .withColumn(
-        "drug_exposure_id",
-        F.col("drug_concept_id")
-    )
 )
 
-print("===== REACH HIPPS STEP 2 INPUTS READY =====")
-print("Saved Step 1 concepts:", matcho_concepts.count())
-print("Original functions loaded:", len([
-    k for k, v in step2_original.items()
-    if callable(v) and not k.startswith("_")
-]))
-print("REACH clinical DataFrames prepared.")
+# 4. Restrict to women of reproductive age.
+cases_age = step2_original[
+    "filter_to_women_of_reproductive_age"
+](
+    cases_all
+)
+
+# 5. Calculate concept prevalence.
+case_counts = step2_original[
+    "get_count_and_proportion"
+](
+    cases_age
+)
+
+# 6. Apply author's frequency threshold: count > 1000.
+frequent = step2_original[
+    "filter_to_frequent_concepts"
+](
+    case_counts
+)
+
+frequent_count = frequent.count()
+
+print("===== STEP 2: CASE GROUP =====")
+print("Frequent concepts:", frequent_count)
+print("Required threshold: count > 1000")
+
+if frequent_count == 0:
+    print(
+        "No frequent concepts found. "
+        "The downstream specificity comparison "
+        "will not produce eligible concepts."
+    )
