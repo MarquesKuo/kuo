@@ -1,52 +1,84 @@
-required_columns = {
-    "person": [
-        "person_id", "gender_concept_id",
-        "year_of_birth", "month_of_birth",
-        "race_concept_id", "ethnicity_concept_id"
-    ],
-    "condition_occurrence": [
-        "person_id", "condition_concept_id",
-        "condition_start_date"
-    ],
-    "procedure_occurrence": [
-        "person_id", "procedure_concept_id",
-        "procedure_date"
-    ],
-    "measurement": [
-        "person_id", "measurement_concept_id",
-        "measurement_date", "value_as_number"
-    ],
-    "observation": [
-        "person_id", "observation_concept_id",
-        "observation_date", "value_as_number",
-        "value_as_string"
-    ],
-    "visit_occurrence": [
-        "person_id", "visit_concept_id",
-        "visit_start_date"
-    ],
-    "drug_exposure": [
-        "person_id", "drug_exposure_id",
-        "drug_concept_id", "drug_exposure_start_date"
-    ],
-    "concept": [
-        "concept_id", "concept_name", "concept_code"
-    ],
-    "concept_relationship": [
-        "concept_id_1", "concept_id_2",
-        "relationship_id"
-    ]
-}
+from pyspark.sql import functions as F
 
-for table, required in required_columns.items():
-    try:
-        actual = set(spark.table(f"deid.omop.{table}").columns)
-        missing = [c for c in required if c not in actual]
+CATALOG = "deid"
+SCHEMA = "omop"
 
-        print(
-            f"{table:25s}",
-            "PASS" if not missing else f"MISSING: {missing}"
+def read_omop(table):
+    return spark.table(f"{CATALOG}.{SCHEMA}.{table}")
+
+concept = read_omop("concept").select(
+    "concept_id", "concept_name"
+)
+
+# 1. Person: 补充性别、种族和民族名称
+person_raw = read_omop("person")
+
+person = (
+    person_raw
+    .join(
+        concept.select(
+            F.col("concept_id").alias("gender_concept_id"),
+            F.upper("concept_name").alias("gender_concept_name")
+        ),
+        "gender_concept_id", "left"
+    )
+    .join(
+        concept.select(
+            F.col("concept_id").alias("race_concept_id"),
+            F.col("concept_name").alias("race_concept_name")
+        ),
+        "race_concept_id", "left"
+    )
+    .join(
+        concept.select(
+            F.col("concept_id").alias("ethnicity_concept_id"),
+            F.col("concept_name").alias("ethnicity_concept_name")
+        ),
+        "ethnicity_concept_id", "left"
+    )
+)
+
+# 2. 给临床事件补充 OMOP concept_name
+def add_concept_name(table, concept_column):
+    df = read_omop(table)
+
+    lookup = concept.select(
+        F.col("concept_id").alias(concept_column),
+        F.col("concept_name").alias(
+            concept_column.replace("_concept_id", "_concept_name")
         )
+    )
 
-    except Exception as e:
-        print(f"{table:25s} ERROR: {type(e).__name__}: {str(e)[:150]}")
+    return df.join(lookup, concept_column, "left")
+
+condition = add_concept_name(
+    "condition_occurrence", "condition_concept_id"
+)
+
+procedure = add_concept_name(
+    "procedure_occurrence", "procedure_concept_id"
+)
+
+measurement = add_concept_name(
+    "measurement", "measurement_concept_id"
+)
+
+observation = add_concept_name(
+    "observation", "observation_concept_id"
+)
+
+visit = add_concept_name(
+    "visit_occurrence", "visit_concept_id"
+)
+
+print("REACH input DataFrames created successfully.")
+
+for name, df in [
+    ("person", person),
+    ("condition", condition),
+    ("procedure", procedure),
+    ("measurement", measurement),
+    ("observation", observation),
+    ("visit", visit)
+]:
+    print(f"{name}: {len(df.columns)} columns")
