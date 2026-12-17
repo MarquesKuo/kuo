@@ -1,78 +1,25 @@
-# 7. Necessary source-code compatibility fix.
-# Original persons_without_concepts() drops has_concept
-# before trying to filter it.
-# Use left_anti to implement the intended control group.
+OUTPUT_SCHEMA = "reach_users.mfang16"
 
-controls_persons = (
-    person
-    .join(
-        pregnancy_ids.select("person_id").distinct(),
-        "person_id",
-        "left_anti"
+outputs = {
+    "hipps_step2_frequent": frequent,
+    "hipps_step2_combined": combined,
+    "hipps_step2_highly_specific": specific
+}
+
+for name, frame in outputs.items():
+    table_name = f"{OUTPUT_SCHEMA}.{name}"
+
+    if spark.catalog.tableExists(table_name):
+        print("Already exists; skipped:", table_name)
+        continue
+
+    (
+        frame.write
+        .format("delta")
+        .mode("error")
+        .saveAsTable(table_name)
     )
-    .withColumn(
-        "day",
-        F.coalesce(
-            F.col("day_of_birth"),
-            F.lit(1)
-        )
-    )
-    .withColumn(
-        "date_of_birth",
-        F.concat_ws(
-            "-",
-            F.col("year_of_birth"),
-            F.col("month_of_birth"),
-            F.col("day")
-        ).cast("date")
-    )
-    .select(
-        "person_id",
-        "gender_concept_name",
-        "date_of_birth"
-    )
-)
 
-# 8. Original function to retrieve control-group concepts.
-# Note: the original function does not actually restrict
-# events to the frequent concept IDs passed to it.
-# We preserve this behavior for replication.
-control_events = step2_original[
-    "get_frequent_concepts"
-](
-    frequent,
-    controls_persons,
-    observation,
-    measurement,
-    procedure_occurrence,
-    condition_occurrence,
-    drug_exposure
-)
+    print("Saved:", table_name)
 
-# 9. Count concept prevalence among controls.
-control_counts = step2_original[
-    "get_count_and_proportion_for_controls"
-](
-    control_events
-)
-
-# 10. Combine the two groups and calculate ratios.
-combined = step2_original[
-    "count_and_proportion_all"
-](
-    control_counts,
-    frequent,
-    control_events
-)
-
-# 11. High-specificity threshold: ratio > 10.
-specific = step2_original[
-    "highly_specific_table"
-](
-    combined
-)
-
-print("===== REACH HIPPS STEP 2 =====")
-print("Frequent concepts:", frequent.count())
-print("Highly specific concepts:", specific.count())
-print("STEP 2 COMPLETE")
+print("Step 2 outputs saved.")
