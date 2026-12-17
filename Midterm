@@ -1,84 +1,99 @@
+import pandas as pd
+import runpy
 from pyspark.sql import functions as F
-
-CATALOG = "deid"
-SCHEMA = "omop"
-
-def read_omop(table):
-    return spark.table(f"{CATALOG}.{SCHEMA}.{table}")
-
-concept = read_omop("concept").select(
-    "concept_id", "concept_name"
+from pyspark.sql.types import (
+    StructType, StructField, LongType, StringType
 )
 
-# 1. Person: 补充性别、种族和民族名称
-person_raw = read_omop("person")
-
-person = (
-    person_raw
-    .join(
-        concept.select(
-            F.col("concept_id").alias("gender_concept_id"),
-            F.upper("concept_name").alias("gender_concept_name")
-        ),
-        "gender_concept_id", "left"
-    )
-    .join(
-        concept.select(
-            F.col("concept_id").alias("race_concept_id"),
-            F.col("concept_name").alias("race_concept_name")
-        ),
-        "race_concept_id", "left"
-    )
-    .join(
-        concept.select(
-            F.col("concept_id").alias("ethnicity_concept_id"),
-            F.col("concept_name").alias("ethnicity_concept_name")
-        ),
-        "ethnicity_concept_id", "left"
-    )
+# 1. Files in Databricks Workspace
+project_dir = (
+    "/Workspace/Users/mfang16@jh.edu/"
+    "n3c_pregnancy_cohort-main"
 )
 
-# 2. 给临床事件补充 OMOP concept_name
-def add_concept_name(table, concept_column):
-    df = read_omop(table)
-
-    lookup = concept.select(
-        F.col("concept_id").alias(concept_column),
-        F.col("concept_name").alias(
-            concept_column.replace("_concept_id", "_concept_name")
-        )
-    )
-
-    return df.join(lookup, concept_column, "left")
-
-condition = add_concept_name(
-    "condition_occurrence", "condition_concept_id"
+excel_path = f"{project_dir}/Matcho_concepts.xlsx"
+algorithm_path = (
+    f"{project_dir}/"
+    "1_Map_external_concepts_to_standard_OMOP_concepts.py"
 )
 
-procedure = add_concept_name(
-    "procedure_occurrence", "procedure_concept_id"
+# 2. Load original author's functions (without running main)
+original = runpy.run_path(
+    algorithm_path,
+    run_name="hipps_step1"
 )
 
-measurement = add_concept_name(
-    "measurement", "measurement_concept_id"
+# 3. Read original concept Excel
+excel = pd.read_excel(excel_path)
+
+excel["concept_id"] = pd.to_numeric(
+    excel["concept_id"],
+    errors="coerce"
 )
 
-observation = add_concept_name(
-    "observation", "observation_concept_id"
+excel = excel.dropna(subset=["concept_id"]).copy()
+excel["concept_id"] = excel["concept_id"].astype("int64")
+
+matcho_schema = StructType([
+    StructField("concept_id", LongType(), True),
+    StructField("category", StringType(), True)
+])
+
+matcho = spark.createDataFrame(
+    [
+        (int(r.concept_id), str(r.category))
+        for r in excel[["concept_id", "category"]].itertuples(index=False)
+    ],
+    schema=matcho_schema
 )
 
-visit = add_concept_name(
-    "visit_occurrence", "visit_concept_id"
+# 4. Read REACH vocabulary (read-only)
+concept = spark.table("deid.omop.concept")
+concept_relationship = spark.table(
+    "deid.omop.concept_relationship"
 )
 
-print("REACH input DataFrames created successfully.")
+# 5. Execute ORIGINAL HIPPS Step 1 functions
+matched = original["concepts_in_enclave"](
+    matcho, concept
+)
 
-for name, df in [
-    ("person", person),
-    ("condition", condition),
-    ("procedure", procedure),
-    ("measurement", measurement),
-    ("observation", observation),
-    ("visit", visit)
-]:
-    print(f"{name}: {len(df.columns)} columns")
+non_standard = original["filter_non_standard"](
+    matched
+)
+
+standard = original["filter_standard"](
+    matched
+)
+
+mapped = original["map_to_standard"](
+    non_standard, concept_relationship
+)
+
+mapped_standard = original["get_standard_columns"](
+    mapped, concept
+)
+
+step1_result = original["combine_tables"](
+    mapped_standard, standard
+)
+
+# 6. Deduplicate exact rows
+step1_unique = step1_result.distinct()
+
+# 7. Print aggregate results only
+print("===== REACH HIPPS STEP 1 =====")
+print("Input Excel rows:", len(excel))
+print("Input unique concept IDs:", excel["concept_id"].nunique())
+print("Matched vocabulary rows:", matched.count())
+print("Non-standard rows:", non_standard.count())
+print("Standard rows:", standard.count())
+print("Mapped relationship rows:", mapped.count())
+print("Final output rows:", step1_result.count())
+print("Distinct output rows:", step1_unique.count())
+print(
+    "Unique final concept IDs:",
+    step1_unique.select("concept_id").distinct().count()
+)
+
+print("STEP 1 COMPLETE")
