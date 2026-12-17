@@ -1,28 +1,47 @@
-# 1. Identify persons with pregnancy-related concepts.
-pregnancy_ids = step2_original[
-    "filter_to_persons_with_concepts"
-](
-    procedure_occurrence,
-    measurement,
-    observation,
-    condition_occurrence,
-    drug_for_match,
-    matcho_concepts
+# 7. Necessary source-code compatibility fix.
+# Original persons_without_concepts() drops has_concept
+# before trying to filter it.
+# Use left_anti to implement the intended control group.
+
+controls_persons = (
+    person
+    .join(
+        pregnancy_ids.select("person_id").distinct(),
+        "person_id",
+        "left_anti"
+    )
+    .withColumn(
+        "day",
+        F.coalesce(
+            F.col("day_of_birth"),
+            F.lit(1)
+        )
+    )
+    .withColumn(
+        "date_of_birth",
+        F.concat_ws(
+            "-",
+            F.col("year_of_birth"),
+            F.col("month_of_birth"),
+            F.col("day")
+        ).cast("date")
+    )
+    .select(
+        "person_id",
+        "gender_concept_name",
+        "date_of_birth"
+    )
 )
 
-# 2. Join demographic information.
-pregnancy_persons = step2_original[
-    "persons_with_concepts"
+# 8. Original function to retrieve control-group concepts.
+# Note: the original function does not actually restrict
+# events to the frequent concept IDs passed to it.
+# We preserve this behavior for replication.
+control_events = step2_original[
+    "get_frequent_concepts"
 ](
-    person,
-    pregnancy_ids
-)
-
-# 3. Collect their clinical concepts.
-cases_all = step2_original[
-    "get_all_concepts"
-](
-    pregnancy_persons,
+    frequent,
+    controls_persons,
     observation,
     measurement,
     procedure_occurrence,
@@ -30,36 +49,30 @@ cases_all = step2_original[
     drug_exposure
 )
 
-# 4. Restrict to women of reproductive age.
-cases_age = step2_original[
-    "filter_to_women_of_reproductive_age"
+# 9. Count concept prevalence among controls.
+control_counts = step2_original[
+    "get_count_and_proportion_for_controls"
 ](
-    cases_all
+    control_events
 )
 
-# 5. Calculate concept prevalence.
-case_counts = step2_original[
-    "get_count_and_proportion"
+# 10. Combine the two groups and calculate ratios.
+combined = step2_original[
+    "count_and_proportion_all"
 ](
-    cases_age
+    control_counts,
+    frequent,
+    control_events
 )
 
-# 6. Apply author's frequency threshold: count > 1000.
-frequent = step2_original[
-    "filter_to_frequent_concepts"
+# 11. High-specificity threshold: ratio > 10.
+specific = step2_original[
+    "highly_specific_table"
 ](
-    case_counts
+    combined
 )
 
-frequent_count = frequent.count()
-
-print("===== STEP 2: CASE GROUP =====")
-print("Frequent concepts:", frequent_count)
-print("Required threshold: count > 1000")
-
-if frequent_count == 0:
-    print(
-        "No frequent concepts found. "
-        "The downstream specificity comparison "
-        "will not produce eligible concepts."
-    )
+print("===== REACH HIPPS STEP 2 =====")
+print("Frequent concepts:", frequent.count())
+print("Highly specific concepts:", specific.count())
+print("STEP 2 COMPLETE")
