@@ -1,48 +1,147 @@
-required_tables = [
-    "person",
-    "condition_occurrence",
-    "procedure_occurrence",
-    "measurement",
-    "observation",
-    "drug_exposure",
-    "visit_occurrence",
-    "concept",
-    "concept_relationship",
-    "concept_ancestor",
-    "observation_period"
-]
-
-tables = spark.sql("SHOW TABLES IN deid.omop")
-
-existing = {
-    row.tableName.lower()
-    for row in tables.collect()
-}
-
-for table in required_tables:
-    status = "✅ FOUND" if table in existing else "❌ MISSING"
-    print(f"{table:25s} {status}")
+==== person =====
+root
+ |-- person_id: integer (nullable = true)
+ |-- gender_concept_id: integer (nullable = true)
+ |-- year_of_birth: integer (nullable = true)
+ |-- month_of_birth: integer (nullable = true)
+ |-- day_of_birth: integer (nullable = true)
+ |-- birth_datetime: timestamp (nullable = true)
+ |-- race_concept_id: integer (nullable = true)
+ |-- ethnicity_concept_id: integer (nullable = true)
+ |-- location_id: integer (nullable = true)
+ |-- provider_id: integer (nullable = true)
+ |-- care_site_id: integer (nullable = true)
+ |-- person_source_value: string (nullable = true)
+ |-- gender_source_value: string (nullable = true)
+ |-- gender_source_concept_id: integer (nullable = true)
+ |-- race_source_value: string (nullable = true)
+ |-- race_source_concept_id: integer (nullable = true)
+ |-- ethnicity_source_value: string (nullable = true)
+ |-- ethnicity_source_concept_id: integer (nullable = true)
 
 
+===== condition_occurrence =====
+root
+ |-- condition_occurrence_id: integer (nullable = true)
+ |-- person_id: integer (nullable = true)
+ |-- condition_concept_id: integer (nullable = true)
+ |-- condition_start_date: date (nullable = true)
+ |-- condition_start_datetime: timestamp (nullable = true)
+ |-- condition_end_date: date (nullable = true)
+ |-- condition_end_datetime: timestamp (nullable = true)
+ |-- condition_type_concept_id: integer (nullable = true)
+ |-- condition_status_concept_id: integer (nullable = true)
+ |-- stop_reason: string (nullable = true)
+ |-- provider_id: integer (nullable = true)
+ |-- visit_occurrence_id: integer (nullable = true)
+ |-- visit_detail_id: integer (nullable = true)
+ |-- condition_source_value: string (nullable = true)
+ |-- condition_source_concept_id: integer (nullable = true)
+ |-- condition_status_source_value: string (nullable = true)
 
 
-for table in [
-    "person",
-    "condition_occurrence",
-    "procedure_occurrence",
-    "measurement",
-    "observation",
-    "visit_occurrence",
-    "concept"
-]:
-    if table in existing:
-        print(f"\n===== {table} =====")
-        spark.table(f"deid.omop.{table}").printSchema()
+===== procedure_occurrence =====
+root
+ |-- procedure_occurrence_id: integer (nullable = true)
+ |-- person_id: integer (nullable = true)
+ |-- procedure_concept_id: integer (nullable = true)
+ |-- procedure_date: date (nullable = true)
+ |-- procedure_datetime: timestamp (nullable = true)
+ |-- procedure_end_date: date (nullable = true)
+ |-- procedure_end_datetime: timestamp (nullable = true)
+ |-- procedure_type_concept_id: integer (nullable = true)
+ |-- modifier_concept_id: integer (nullable = true)
+ |-- quantity: integer (nullable = true)
+ |-- provider_id: integer (nullable = true)
+ |-- visit_occurrence_id: integer (nullable = true)
+ |-- visit_detail_id: integer (nullable = true)
+ |-- procedure_source_value: string (nullable = true)
+ |-- procedure_source_concept_id: integer (nullable = true)
+ |-- modifier_source_value: string (nullable = true)
 
 
+===== measurement =====
+root
+ |-- measurement_id: long (nullable = true)
+ |-- person_id: integer (nullable = true)
+ |-- measurement_concept_id: integer (nullable = true)
+ |-- measurement_date: date (nullable = true)
+ |-- measurement_datetime: timestamp (nullable = true)
+ |-- measurement_time: string (nullable = true)
+ |-- measurement_type_concept_id: integer (nullable = true)
+ |-- operator_concept_id: integer (nullable = true)
+ |-- value_as_number: double (nullable = true)
+ |-- value_as_concept_id: integer (nullable = true)
+ |-- unit_concept_id: integer (nullable = true)
+ |-- range_low: double (nullable = true)
+ |-- range_high: double (nullable = true)
+ |-- provider_id: integer (nullable = true)
+ |-- visit_occurrence_id: integer (nullable = true)
+ |-- visit_detail_id: integer (nullable = true)
+ |-- measurement_source_value: string (nullable = true)
+ |-- measurement_source_concept_id: integer (nullable = true)
+ |-- unit_source_value: string (nullable = true)
+ |-- unit_source_concept_id: integer (nullable = true)
+ |-- value_source_value: string (nullable = true)
+ |-- measurement_event_id: long (nullable = true)
+ |-- meas_event_field_concept_id: integer (nullable = true)
 
 
-person = spark.table("deid.omop.person")
+===== observation =====
+root
+ |-- observation_id: integer (nullable = true)
+ |-- person_id: integer (nullable = true)
+ |-- observation_concept_id: integer (nullable = true)
+ |-- observation_date: date (nullable = true)
+ |-- observation_datetime: timestamp (nullable = true)
+ |-- observation_type_concept_id: integer (nullable = true)
+ |-- value_as_number: double (nullable = true)
+ |-- value_as_string: string (nullable = true)
+ |-- value_as_concept_id: integer (nullable = true)
+ |-- qualifier_concept_id: integer (nullable = true)
+ |-- unit_concept_id: integer (nullable = true)
+ |-- provider_id: integer (nullable = true)
+ |-- visit_occurrence_id: integer (nullable = true)
+ |-- visit_detail_id: integer (nullable = true)
+ |-- observation_source_value: string (nullable = true)
+ |-- observation_source_concept_id: integer (nullable = true)
+ |-- unit_source_value: string (nullable = true)
+ |-- qualifier_source_value: string (nullable = true)
+ |-- value_source_value: string (nullable = true)
+ |-- observation_event_id: long (nullable = true)
+ |-- obs_event_field_concept_id: integer (nullable = true)
 
-print("Person table loaded successfully")
-print("Columns:", len(person.columns))
+
+===== visit_occurrence =====
+root
+ |-- visit_occurrence_id: integer (nullable = true)
+ |-- person_id: integer (nullable = true)
+ |-- visit_concept_id: integer (nullable = true)
+ |-- visit_start_date: date (nullable = true)
+ |-- visit_start_datetime: timestamp (nullable = true)
+ |-- visit_end_date: date (nullable = true)
+ |-- visit_end_datetime: timestamp (nullable = true)
+ |-- visit_type_concept_id: integer (nullable = true)
+ |-- provider_id: integer (nullable = true)
+ |-- care_site_id: integer (nullable = true)
+ |-- visit_source_value: string (nullable = true)
+ |-- visit_source_concept_id: integer (nullable = true)
+ |-- admitted_from_concept_id: integer (nullable = true)
+ |-- admitted_from_source_value: string (nullable = true)
+ |-- discharged_to_concept_id: integer (nullable = true)
+ |-- discharged_to_source_value: string (nullable = true)
+ |-- preceding_visit_occurrence_id: integer (nullable = true)
+
+
+===== concept =====
+root
+ |-- concept_id: integer (nullable = true)
+ |-- concept_name: string (nullable = true)
+ |-- domain_id: string (nullable = true)
+ |-- vocabulary_id: string (nullable = true)
+ |-- concept_class_id: string (nullable = true)
+ |-- standard_concept: string (nullable = true)
+ |-- concept_code: string (nullable = true)
+ |-- valid_start_date: date (nullable = true)
+ |-- valid_end_date: date (nullable = true)
+ |-- invalid_reason: string (nullable = true)
