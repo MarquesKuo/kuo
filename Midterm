@@ -1,43 +1,366 @@
-from pyspark.sql import functions as F
-import pandas as pd
+import ast
+import types
+from pathlib import Path
 
-# 原作者文件所在目录
-PROJECT = (
+from pyspark.sql import functions as F
+from pyspark.storagelevel import StorageLevel
+
+# ============================================================
+# HIPPS STEP 4 — REACH Databricks
+# Original algorithm, minimum permanent outputs
+# ============================================================
+
+PROJECT = Path(
     "/Workspace/Users/mfang16@jh.edu/"
     "n3c_pregnancy_cohort-main"
 )
 
-# 已保存的结果
-OUTPUT = "reach_users.mfang16"
 SOURCE = "deid.omop"
+OUTPUT = "reach_users.mfang16"
 
-# 直接读取昨天的 Delta 表
-step1_unique = spark.table(
-    f"{OUTPUT}.hipps_step1_unique"
-)
+TIMING_TABLE = f"{OUTPUT}.hipps_step4_timing_by_outcome"
+CANDIDATES_TABLE = f"{OUTPUT}.hipps_step4_timing_candidates"
 
-frequent = spark.table(
-    f"{OUTPUT}.hipps_step2_frequent"
-)
+# ------------------------------------------------------------
+# 1. Check previously completed outputs
+# ------------------------------------------------------------
 
-combined = spark.table(
-    f"{OUTPUT}.hipps_step2_combined"
-)
+timing_exists = spark.catalog.tableExists(TIMING_TABLE)
+candidates_exists = spark.catalog.tableExists(CANDIDATES_TABLE)
 
-specific = spark.table(
-    f"{OUTPUT}.hipps_step2_highly_specific"
-)
+if timing_exists and candidates_exists:
+    print("Step 4 already completed.")
+    print("Reusing:", TIMING_TABLE)
+    print("Reusing:", CANDIDATES_TABLE)
 
-hip_episodes = spark.table(
-    f"{OUTPUT}.hipps_step3_episodes"
-)
+else:
 
-hip_summary = spark.table(
-    f"{OUTPUT}.hipps_step3_summary"
-)
+    # --------------------------------------------------------
+    # 2. Load saved Step 2 and Step 3 results
+    # --------------------------------------------------------
 
-print("===== HIPPS REACH SESSION RESTORED =====")
-print("Step 1: Saved concepts loaded")
-print("Step 2: Saved prevalence results loaded")
-print("Step 3: Saved HIP episodes loaded")
-print("Ready for Step 4")
+    hip_episodes = spark.table(
+        f"{OUTPUT}.hipps_step3_episodes"
+    )
+
+    specific_ids = (
+        spark.table(
+            f"{OUTPUT}.hipps_step2_highly_specific"
+        )
+        .select(
+            F.col("concept_id").cast("long").alias("concept_id")
+        )
+        .where(F.col("concept_id").isNotNull())
+        .distinct()
+    )
+
+    required = {
+        "person_id",
+        "episode",
+        "category",
+        "estimated_start_date",
+        "visit_date"
+    }
+
+    missing = required - set(hip_episodes.columns)
+
+    if missing:
+        raise ValueError(
+            f"Step 3 missing columns: {sorted(missing)}"
+        )
+
+    print("Step 2 and Step 3 outputs loaded.", flush=True)
+
+    # --------------------------------------------------------
+    # 3. Load original Step 4 algorithm
+    #    Fix source incompatibilities in memory only
+    # --------------------------------------------------------
+
+    script_path = (
+        PROJECT /
+        "4_Identify_gestational_timing_specific_concepts_for_PPS.py"
+    )
+
+    source_code = script_path.read_text(
+        encoding="utf-8-sig"
+    )
+
+    # Original main() has an invalid trailing colon.
+    old_syntax = (
+        "get_gestational_timing_info_per_concept_df):"
+    )
+
+    new_syntax = (
+        "get_gestational_timing_info_per_concept_df)"
+    )
+
+    if source_code.count(old_syntax) != 1:
+        raise RuntimeError(
+            "Original Step 4 syntax differs from expected version."
+        )
+
+    source_code = source_code.replace(
+        old_syntax, new_syntax
+    )
+
+    # Spark 4.1: non-LB full-term start date must be NULL,
+    # not an empty string.
+    old_date = ".otherwise('')"
+    new_date = ".otherwise(F.lit(None).cast('date'))"
+
+    if source_code.count(old_date) != 1:
+        raise RuntimeError(
+            "Original Step 4 date logic differs from expected version."
+        )
+
+    source_code = source_code.replace(
+        old_date, new_date
+    )
+
+    ast.parse(source_code)
+
+    original = types.ModuleType("hipps_step4_original")
+
+    exec(
+        compile(source_code, str(script_path), "exec"),
+        original.__dict__
+    )
+
+    print("Original Step 4 functions loaded.", flush=True)
+
+    # --------------------------------------------------------
+    # 4. Read REACH OMOP clinical domains
+    # --------------------------------------------------------
+
+    concept_lookup = spark.table(
+        f"{SOURCE}.concept"
+    ).select(
+        "concept_id",
+        "concept_name"
+    )
+
+    def read_domain(table, id_col, date_col):
+
+        # Select only fields required by original Step 4.
+        df = (
+            spark.table(f"{SOURCE}.{table}")
+            .select(
+                "person_id",
+                id_col,
+                date_col
+            )
+        )
+
+        # Filter to candidate concept IDs before processing.
+        ids = specific_ids.select(
+            F.col("concept_id").alias(id_col)
+        )
+
+        df = df.join(
+            F.broadcast(ids),
+            id_col,
+            "left_semi"
+        )
+
+        # Add concept names required by original algorithm.
+        name_col = id_col.replace(
+            "_concept_id",
+            "_concept_name"
+        )
+
+        lookup = concept_lookup.select(
+            F.col("concept_id").alias(id_col),
+            F.col("concept_name").alias(name_col)
+        )
+
+        return df.join(
+            lookup,
+            id_col,
+            "left"
+        )
+
+    condition = read_domain(
+        "condition_occurrence",
+        "condition_concept_id",
+        "condition_start_date"
+    )
+
+    procedure = read_domain(
+        "procedure_occurrence",
+        "procedure_concept_id",
+        "procedure_date"
+    )
+
+    observation = read_domain(
+        "observation",
+        "observation_concept_id",
+        "observation_date"
+    )
+
+    measurement = read_domain(
+        "measurement",
+        "measurement_concept_id",
+        "measurement_date"
+    )
+
+    drug = read_domain(
+        "drug_exposure",
+        "drug_concept_id",
+        "drug_exposure_start_date"
+    )
+
+    # Original Step 4 mistakenly joins concept IDs against
+    # drug_exposure_id. Fix with a temporary input alias.
+    drug_for_original = drug.withColumn(
+        "drug_exposure_id",
+        F.col("drug_concept_id")
+    )
+
+    print("Clinical inputs prepared.", flush=True)
+
+    # --------------------------------------------------------
+    # 5. Run original algorithm
+    #    Reuse intermediate results inside current Spark run
+    # --------------------------------------------------------
+
+    domain_events = None
+    timing = None
+
+    try:
+
+        print(
+            "[RUN] Match concepts to HIP episodes",
+            flush=True
+        )
+
+        domain_events = original.get_domain_concepts_per_episode(
+            hip_episodes,
+            drug_for_original,
+            observation,
+            measurement,
+            procedure,
+            condition,
+            specific_ids
+        ).persist(StorageLevel.MEMORY_AND_DISK)
+
+        print(
+            "[RUN] Calculate gestational timing",
+            flush=True
+        )
+
+        timing = original.get_gestational_timing_info_per_concept(
+            domain_events
+        ).persist(StorageLevel.MEMORY_AND_DISK)
+
+        # ----------------------------------------------------
+        # 6. Produce and save timing-by-outcome results
+        # ----------------------------------------------------
+
+        print(
+            "[RUN] Timing specificity by outcome",
+            flush=True
+        )
+
+        if timing_exists:
+            timing_by_outcome = spark.table(TIMING_TABLE)
+
+            print(
+                "[REUSE]", TIMING_TABLE,
+                flush=True
+            )
+
+        else:
+            timing_by_outcome = (
+                original.reformat_and_rem_highly_variable_timing_concepts(
+                    timing
+                )
+            )
+
+            (
+                timing_by_outcome.write
+                .format("delta")
+                .mode("error")
+                .saveAsTable(TIMING_TABLE)
+            )
+
+            print(
+                "[SAVED]", TIMING_TABLE,
+                flush=True
+            )
+
+            # Read saved table to break upstream lineage.
+            timing_by_outcome = spark.table(TIMING_TABLE)
+
+        # ----------------------------------------------------
+        # 7. Produce and save curation candidates
+        # ----------------------------------------------------
+
+        print(
+            "[RUN] Generate timing candidates",
+            flush=True
+        )
+
+        if candidates_exists:
+            timing_candidates = spark.table(
+                CANDIDATES_TABLE
+            )
+
+            print(
+                "[REUSE]", CANDIDATES_TABLE,
+                flush=True
+            )
+
+        else:
+            timing_candidates = (
+                original.get_unique_GT_specific_concepts_for_curation(
+                    timing_by_outcome,
+                    timing
+                )
+            )
+
+            (
+                timing_candidates.write
+                .format("delta")
+                .mode("error")
+                .saveAsTable(CANDIDATES_TABLE)
+            )
+
+            print(
+                "[SAVED]", CANDIDATES_TABLE,
+                flush=True
+            )
+
+    finally:
+        if timing is not None:
+            timing.unpersist()
+
+        if domain_events is not None:
+            domain_events.unpersist()
+
+    # --------------------------------------------------------
+    # 8. Check only saved outputs
+    # --------------------------------------------------------
+
+    print("\n===== REACH HIPPS STEP 4 COMPLETE =====")
+
+    saved_timing = spark.table(TIMING_TABLE)
+    saved_candidates = spark.table(CANDIDATES_TABLE)
+
+    print(
+        "Timing-by-outcome rows:",
+        saved_timing.count()
+    )
+
+    print(
+        "Unique candidate concepts:",
+        saved_candidates.select(
+            "domain_concept_id"
+        ).distinct().count()
+    )
+
+    print("\nPermanent outputs:")
+    print(TIMING_TABLE)
+    print(CANDIDATES_TABLE)
+
+    print("\nOriginal source files unchanged.")
+    print("REACH OMOP source tables unchanged.")
